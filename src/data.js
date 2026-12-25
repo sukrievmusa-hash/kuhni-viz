@@ -1,4 +1,5 @@
 // Каталог модулей, материалы, цены (демо), расчёт сметы, проверка планировки и автосборка кухни.
+import {clashes,strong} from './doors.js';
 export const uid=()=>Math.random().toString(36).slice(2,10);
 export const R1=v=>Math.round(v*10)/10;
 // стены: 0 верх, 1 право, 2 низ, 3 лево (по часовой). u — слева направо для того, кто смотрит на стену, n — внутрь комнаты
@@ -132,7 +133,7 @@ export function fronts(o,s=STD){const k=K[o.t],z=size(o,s),W=o.w,pl=k.lv==='low'
  case'panel':out.push({x:0,y:pl,w:W,h:H,kind:'panel'});break;
  case'cargo':out.push({x:0,y:pl,w:W,h:H,kind:'drawer'});break;
  case'lift':if(H>80){out.push({x:0,y:H/2,w:W,h:H/2,kind:'lift',hinge:'T'});out.push({x:0,y:0,w:W,h:H/2,kind:'lift',hinge:'T'})}else out.push({x:0,y:0,w:W,h:H,kind:'lift',hinge:'T'});break;
- case'hood':out.push({x:0,y:0,w:W,h:H,kind:'door',hinge:'L'});break;
+ case'hood':out.push({x:0,y:0,w:W,h:H,kind:'door',hinge:o.hs||'L'});break;
  case'corner':{const D=k.lv==='up'?32:z.d,f=W-D;out.push({x:o.cs===-1?D:0,y:pl,w:f,h:H,kind:'door',hinge:o.cs===-1?'R':'L',corner:1});out.push({x:o.cs===-1?D:0,y:pl,w:f,h:H,kind:'door',hinge:o.cs===-1?'L':'R',corner:1,second:1});break}
  case'tall':{const t=Math.round((H-72)*10)/10;doors(0,pl+72,W,t,W>=50?2:1);doors(0,pl,W,72,W>=50?2:1);break}
  case'tov':{out.push({x:0,y:pl+H-72,w:W,h:72-38-2,kind:'door',hinge:'T'});out.push({x:0,y:pl+H-110,w:W,h:38,kind:'oven',mw:1});out.push({x:0,y:pl+H-170,w:W,h:60,kind:'oven'});drawers(0,pl,W,H-170,2);break}
@@ -197,6 +198,7 @@ export function checks(room,v,std){const L=[],items=v.items,obs=room.obs||[],z=o
   const hz=z(hob),hood=items.find(o=>(o.t==='uh'||o.t==='hd')&&hitR(z(o),{x0:hz.x0-5,y0:hz.y0-5,x1:hz.x1+5,y1:hz.y1+5},-10));if(!hood)L.push({warn:1,t:'Над плитой нет вытяжки'})}
  if(sink&&hob&&fr){const c=o=>{const f=z(o);return[(f.x0+f.x1)/2,(f.y0+f.y1)/2]},a=c(sink),b=c(hob),d=c(fr),P=Math.hypot(a[0]-b[0],a[1]-b[1])+Math.hypot(b[0]-d[0],b[1]-d[1])+Math.hypot(d[0]-a[0],d[1]-a[1]);
   L.push(P<300?{warn:1,t:`Рабочий треугольник ${fmt(P,0)} см: тесно, удобно от 360 до 790`}:P>800?{warn:1,t:`Рабочий треугольник ${fmt(P,0)} см: много ходить, удобно до 790`}:{t:`Рабочий треугольник ${fmt(P,0)} см: удобно`})}
+ const cl=strong(clashes(room,items,std));for(const q of cl.slice(0,3))L.push({warn:1,door:1,t:q.b?`Дверцы мешают: ${name(q.a)} и ${name(q.b)}`:`Дверца упрётся в стену: ${name(q.a)}`,ids:[q.a.id,q.b?.id].filter(Boolean)});if(!cl.length&&items.length>1)L.push({t:'Дверцы и ящики не мешают друг другу'});
  if(v.top==='ldsp'){for(const g of runs(room,v,std))if(g.len>305){L.push({warn:1,t:`Столешница ${fmt(g.len)} см у стены ${g.wall+1}: нужен стык, лист ЛДСП 305 см`});break}}
  if(!L.length&&items.length)L.push({t:'Замечаний нет'});return L}
 // непрерывные ряды нижних модулей вдоль стен (для столешницы)

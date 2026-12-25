@@ -1,4 +1,5 @@
 // 3D: комната, кухня и шкафы. Свет днём из окна с тенями, вечером подсветка и споты. Дверцы и ящики открываются.
+import {OPEN} from './doors.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -158,7 +159,7 @@ export class Viewer{
  item(it,add){const k=K[it.t];if(k.lv==='obs')return;const std=this.std,m=this.m,z=size(it,std),f=foot(it,std),g=new THREE.Group;g.position.set((f.x0+f.x1)/2*M,0,(f.y0+f.y1)/2*M);g.rotation.y=-it.r*PI/2;g.userData.id=it.id;this.W.add(g);
   const Wd=it.w*M,D=(k.corner?it.w:z.d)*M,dd=z.d*M,el=z.el*M,h=z.h*M,pl=(isLow(it)||isTall(it))&&it.t!=='fr'?plinth(std)*M:0,t=.016,up=isUp(it),cu=facCol(it,this.v),fm=it.fc&&cu===it.fc?m.own(cu):up?m.fac2:m.fac;
   const A=(geo,mat,x,y,zz,par=g,sh=true)=>add(geo,mat,x,y,zz,par,sh);
-  if(it.t==='fr')return this.fridge(g,Wd,dd,h,A);
+  if(it.t==='fr')return this.fridge(g,Wd,dd,h,A,it.hs==='L'?-1:1);
   if(it.t==='hd')return this.dome(g,Wd,dd,el,A);
   if(k.corner)return this.corner(it,g,Wd,dd,el,h,pl,A,fm);
   const zb=-D/2,zf=D/2-.019;// спина и плоскость за фасадом
@@ -204,7 +205,7 @@ export class Viewer{
   else if(q.kind==='slide'){const tr=q.idx%2?0:-.03;piv.position.set(x,y,zf+ft/2+tr);mesh.scale.set(1,1,1);const fr=new THREE.Group;piv.add(fr);for(const[ww,hh,xx,yy]of[[.02,fh,-fw/2+.01,0],[.02,fh,fw/2-.01,0],[fw,.03,0,fh/2-.015],[fw,.03,0,-fh/2+.015]])A(bx(ww,hh,ft+.006),m.alu,xx,yy,0,fr);this.anim.push({o:piv,k:'pos',ax:'x',base:x,max:(q.idx%2?-1:1)*fw*.85})}
   else if(hinge==='T'){piv.position.set(x,y+fh/2,zf+ft/2);mesh.position.y=-fh/2;piv.children.slice(1).forEach(c=>c.position.y-=fh/2);this.anim.push({o:piv,k:'rot',ax:'x',max:-PI*.42})}
   else if(hinge==='B'){piv.position.set(x,y-fh/2,zf+ft/2);mesh.position.y=fh/2;this.anim.push({o:piv,k:'rot',ax:'x',max:PI*.45})}
-  else{const s=hinge==='R'?1:-1;piv.position.set(x+s*fw/2,y2,zf+ft/2);mesh.position.x=-s*fw/2;piv.children.slice(1).forEach(c=>c.position.x-=s*fw/2);this.anim.push({o:piv,k:'rot',ax:'y',max:s*PI*.58})}
+  else{const s=hinge==='R'?1:-1;piv.position.set(x+s*fw/2,y2,zf+ft/2);mesh.position.x=-s*fw/2;piv.children.slice(1).forEach(c=>c.position.x-=s*fw/2);this.anim.push({o:piv,k:'rot',ax:'y',max:s*OPEN})}
   piv.userData.front=1}
  kmat(c){this._km=this._km||{};return this._km[c]||(this._km[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.55}))}
  profile(mesh,fw,fh,ft,mat,fp){if(fw<.12||fh<.09)return;const b=Math.min(.065,fw*.16,fh*.2);
@@ -223,14 +224,14 @@ export class Viewer{
   const p1=new THREE.Group;p1.position.set(ex-c*Wd+c*.002,y,zb+dep+ft/2);g.add(p1);const d1=new THREE.Mesh(rbox(fw,fh,ft),fm);d1.position.x=c*fw/2;d1.castShadow=true;p1.add(d1);
   const p2=new THREE.Group;p2.position.set(ex-c*dep-c*ft/2,y,zb+Wd-.002);g.add(p2);const d2=new THREE.Mesh(rbox(ft,fh,fw),fm);d2.position.z=-fw/2;d2.castShadow=true;p2.add(d2);
   if(this.v.hd!=='gola'&&this.v.hd!=='push'){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0055,.14,12),m.hand);bar.position.set(c*(fw-.04),isUp(it)?-fh/2+.08:isWr(it)?0:fh/2-.08,ft/2+.02);p1.add(bar)}
-  this.anim.push({o:p1,k:'rot',ax:'y',max:-c*PI*.55});this.anim.push({o:p2,k:'rot',ax:'y',max:c*PI*.3});
+  this.anim.push({o:p1,k:'rot',ax:'y',max:-c*OPEN});this.anim.push({o:p2,k:'rot',ax:'y',max:c*PI*.3});
   if(isLow(it)){A(bx(Wd*.4,t,Wd*.4),m.inner,ex-c*Wd*.3,y0+ch*.5,zb+Wd*.3)}
   if(isWr(it)){arm(ex-c*Wd,ex,zb,zb+dep);for(const yy of[ch-.32])A(bx(Wd-.02,t,dep-.02),m.body,ex-c*Wd/2,yy,zb+dep/2);A(bx(dep-.02,t,Wd-dep-.02),m.body,ex-c*dep/2,ch-.32,zb+dep+(Wd-dep)/2);
    const rl=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,Wd-dep-.02,12),m.chrome);rl.rotation.z=PI/2;rl.position.set(ex-c*(dep+(Wd-dep)/2),ch-.38,zb+dep/2);g.add(rl);
    const cols=[0xd8d2c6,0x5d6a7a,0xa9a096,0x2f3640];for(let k=0;k<Math.floor((Wd-dep)/.1);k++){const cl=new THREE.Mesh(rbox(.012,.9,dep*.8,.006),new THREE.MeshStandardMaterial({color:cols[k%4],roughness:.9}));cl.position.set(ex-c*(dep+.06+k*.1),ch-.86,zb+dep/2);g.add(cl)}
    for(let yy=.4;yy<ch-.5;yy+=.38)A(bx(dep-.03,t,Wd-dep-.03),m.body,ex-c*dep/2,yy,zb+dep+(Wd-dep)/2)}}
- fridge(g,Wd,dd,h,A){const m=this.m,zf=dd/2;A(rbox(Wd-.01,h-.02,dd-.06,.02),m.steel,0,h/2+.01,-.03);const a=h*.35,t=.05;
-  for(const[yy,hh]of[[h-a/2-.01,a-.02],[(h-a)/2,h-a-.03]]){const p=new THREE.Group;p.position.set(Wd/2-.005,yy,zf-t);g.add(p);const d=new THREE.Mesh(rbox(Wd-.012,hh,t,.012),m.steel);d.position.set(-(Wd-.012)/2,0,t/2);d.castShadow=true;p.add(d);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,Math.min(.3,hh*.5),12),m.chrome);hd.position.set(-Wd+.05,0,t+.025);hd.castShadow=true;p.add(hd);this.anim.push({o:p,k:'rot',ax:'y',max:PI*.5})}
+ fridge(g,Wd,dd,h,A,s=1){const m=this.m,zf=dd/2;A(rbox(Wd-.01,h-.02,dd-.06,.02),m.steel,0,h/2+.01,-.03);const a=h*.35,t=.05;
+  for(const[yy,hh]of[[h-a/2-.01,a-.02],[(h-a)/2,h-a-.03]]){const p=new THREE.Group;p.position.set(s*(Wd/2-.005),yy,zf-t);g.add(p);const d=new THREE.Mesh(rbox(Wd-.012,hh,t,.012),m.steel);d.position.set(-s*(Wd-.012)/2,0,t/2);d.castShadow=true;p.add(d);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,Math.min(.3,hh*.5),12),m.chrome);hd.position.set(s*(-Wd+.05),0,t+.025);hd.castShadow=true;p.add(hd);this.anim.push({o:p,k:'rot',ax:'y',max:s*OPEN})}
   A(bx(Wd-.06,h-.12,.01),m.white,0,h/2,zf-.07)}
  dome(g,Wd,dd,el,A){const m=this.m,H=this.H,c=new THREE.Mesh(new THREE.CylinderGeometry(.13,Wd*.62,.16,4,1),m.steel);c.rotation.y=PI/4;c.scale.set(1,1,dd/Wd*1.1);c.position.set(0,el+.08,-dd/2+dd/2);c.castShadow=true;g.add(c);
   A(bx(Wd,.03,dd),m.steel,0,el+.015,0);A(bx(.24,Math.max(.1,H-el-.16),.2),m.steel,0,el+.16+(H-el-.16)/2,-dd/2+.1)}
