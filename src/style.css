@@ -150,6 +150,6 @@ a.b{text-decoration:none}
 .qp{display:block;width:100%;max-height:300px;touch-action:none;user-select:none;-webkit-user-select:none}
 /* вход, главная и цена глазами пользователя */
 .hero{width:100%;height:auto;border-radius:20px;display:block}.aul{margin:0;padding:0;list-style:none;display:grid;gap:7px}.aul li{padding-left:24px;position:relative}.aul li:before{content:"✓";position:absolute;left:2px;color:var(--gr);font-weight:700}.ctr{text-align:center}
-.first{margin-bottom:18px}.home p.cap{margin:0 0 10px}.psm{color:var(--tx);font-weight:700}.bks{justify-content:center;margin-top:10px}
+.first{margin:14px 0 18px}.home p.cap{margin:0 0 10px}.psm{color:var(--tx);font-weight:700}.bks{justify-content:center;margin-top:10px}
 .kpt{gap:12px}.kpb1{font-size:26px;line-height:1.1;letter-spacing:-.02em}.kpt .g3{gap:8px}.kpt .g3 .b{padding:8px 6px}.kvb{display:flex;flex-direction:column;gap:9px}.kvb+.kvb{border-top:1px solid var(--ln);padding-top:12px}
 .kpr{padding:12px 0 0}.kpr .big{font-size:22px}
