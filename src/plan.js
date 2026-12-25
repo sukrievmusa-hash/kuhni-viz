@@ -54,7 +54,7 @@ const poly=(q,S,a)=>`<path d="M${q.map(p=>S(...p).map(f).join(' ')).join('L')}Z"
 function cornerPath(it,S,std,D,a){const W=it.w,n=N[it.r],u=U[it.r],c=it.cs||1,bx=it.x-n[0]*W/2,by=it.y-n[1]*W/2,e=[bx+u[0]*c*W/2,by+u[1]*c*W/2],p=(al,de)=>[e[0]-u[0]*c*al+n[0]*de,e[1]-u[1]*c*al+n[1]*de];
  return poly([p(0,0),p(W,0),p(W,D),p(D,D),p(D,W),p(0,W)],S,a)}
 // подписи стен (касание — ввод длины)
-export function wallLabels(r,S,k,T,edit){let s='';const lab=(i,x,y)=>s+=label(x,y,fmt(i%2?r.l:r.w),{c:T.txt,bg:T.lab,at:edit?`data-lab="wall:${i}"`:''});
+export function wallLabels(r,S,k,T,edit){let s='';const lab=(i,x,y)=>s+=label(x,y,(edit?`${i+1} · `:'')+fmt(i%2?r.l:r.w),{c:T.txt,bg:T.lab,at:edit?`data-lab="wall:${i}"`:''});
  const a=S(r.w/2,0),b=S(r.w,r.l/2),c=S(r.w/2,r.l),d=S(0,r.l/2);lab(0,a[0],a[1]-26);lab(1,b[0]+34,b[1]);lab(2,c[0],c[1]+26);lab(3,d[0]-34,d[1]);return s}
 export function planSVG(r,v,w,h,T=LIGHT,mini,std=STD){const z=fitView({x0:-12,y0:-12,x1:r.w+12,y1:r.l+12},w,h,mini?[10,10,10,10]:[44,52,44,52]),S=(x,y)=>[x*z.k+z.ox,y*z.k+z.oy];
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Manrope,Arial,sans-serif">${T.bg!=='none'?`<rect width="${w}" height="${h}" fill="${T.bg}"/>`:''}${drawPlan(r,v,S,z.k,T,{mini,std})}${mini?'':wallLabels(r,S,z.k,T,false)}</svg>`}
