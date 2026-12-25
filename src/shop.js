@@ -2,7 +2,6 @@
 import * as P from './plan.js';
 import {details,summary,nest,shopping,numbers,edgeText,SHEETS,TRIM} from './cut.js';
 import {makeXLSX} from './xlsx.js';
-import {makePDF} from './pdf.js';
 import {backWall,fmt} from './data.js';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function shopData(r,v,std,sheet){const mods=details(r,v,std),sheets=nest(mods,sheet);return{mods,sheets,buy:shopping(r,v,std,mods,sheets),nums:numbers(r,v,std),walls:[0,1,2,3].filter(i=>v.items.some(o=>backWall(o,r,std)===i))}}
@@ -22,20 +21,21 @@ export function excel(p,r,v,d){const parts=[['№','Модуль','Габари�
  const hw=[['№','Модуль','Фурнитура','Кол-во']];for(const o of d.mods)for(const k in o.hw)hw.push([o.no,o.n,k,o.hw[k]]);
  return makeXLSX([{name:'Деталировка',cols:[6,28,18,26,34,12,12,9,13,17,18],rows:parts},{name:'Сводная',cols:[34,26,12,12,9,17,18,24],rows:sum},{name:'Раскрой',cols:[34,8,14,11,26,12,12,12,12,12],rows:cut},{name:'Фурнитура',cols:[6,28,36,9],rows:hw},{name:'Закупка',cols:[40,52,10,8],rows:[['Раздел','Что','Кол-во','Ед.'],...d.buy]}])}
 const img=u=>new Promise((a,b)=>{const i=new Image;i.onload=()=>a(i);i.onerror=b;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(u)});
-export async function shopPDF(p,r,v,std,d){const W=1240,H=1754,X=70,BOT=H-90,pages=[];let c,g,y;
+// страницы PDF; on — какие разделы нужны: draw, det, cut, buy
+export async function shopPages(p,r,v,std,on){const d=shopData(r,v,std,on.sheet),W=1240,H=1754,X=70,BOT=H-90,pages=[];let c,g,y;
  const T=(s,x,yy,z=20,w=400,col='#14161b',al='left',max)=>{g.font=`${w} ${z}px Manrope,Arial,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,yy,max)};
  const flush=()=>{if(c)pages.push({url:c.toDataURL('image/jpeg',.9),w:W,h:H})},page=t=>{flush();c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);T(`${p.name} · ${r.name} · ${v.name}`,X,62,20,400,'#666c78','left',900);T(String(pages.length+1),W-X,62,20,400,'#666c78','right');T(t,X,112,34,700);y=160};
  const need=(h,t)=>{if(y+h>BOT)page(t)},line=()=>{g.fillStyle='#e3ddd5';g.fillRect(X,y+9,W-2*X,1)};
  const pic=async(s,w,h)=>{const i=await img(s);g.drawImage(i,X,y,w,h);y+=h+30};
- page('Чертежи');await pic(P.techPlan(r,v,1100,760,std,d.nums),1100,760);for(const i of d.walls){need(700,'Чертежи');await pic(P.techElev(r,v,i,1100,660,std,d.nums),1100,660)}
- page('Деталировка');for(const n of notes(v)){T(n,X,y,17,400,'#666c78','left',W-2*X);y+=26}y+=14;
+ if(on.draw){page('Чертежи');await pic(P.techPlan(r,v,1100,760,std,d.nums),1100,760);for(const i of d.walls){need(700,'Чертежи');await pic(P.techElev(r,v,i,1100,660,std,d.nums),1100,660)}}
+ if(on.det){page('Деталировка');for(const n of notes(v)){T(n,X,y,17,400,'#666c78','left',W-2*X);y+=26}y+=14;
  for(const o of d.mods){const g0=byMat(o);need(Math.min(1400,34+g0.length*30+o.parts.length*31+(Object.keys(o.hw).length?30:0)),'Деталировка');T(`№${o.no} ${o.n}, ${o.size}`,X,y,23,700,'#a9521c');y+=34;
   for(const[m,l]of g0){need(70,'Деталировка');T(m,X,y,19,600);y+=30;for(const q of l){need(30,'Деталировка');T(q.n,X+20,y);T(`${q.l} × ${q.w}`,760,y,20,600,'#14161b','right');T(`${q.q} шт`,870,y,20,400,'#14161b','right');T('кромка: '+edgeText(q.e),910,y,18,400,'#666c78');line();y+=31}}
-  if(Object.keys(o.hw).length){need(40,'Деталировка');T('Фурнитура: '+hwText(o.hw),X,y,18,400,'#666c78','left',W-2*X);y+=30}y+=16}
- for(const s of d.sheets){page('Раскрой');const h=Math.round(1100*s.B/s.L);T(`${s.m.n}: листов ${s.sheets.length}, лист ${s.L}×${s.B}, полезно ${Math.round(s.use*100)}%`,X,y,22,600,'#14161b','left',W-2*X);y+=24;if(s.big.length){y+=14;T('Не входят в лист: '+s.big.map(q=>`№${q.no} ${q.n} ${q.l}×${q.w}`).join(', '),X,y,18,400,'#b3202f','left',W-2*X);y+=20}
+  if(Object.keys(o.hw).length){need(40,'Деталировка');T('Фурнитура: '+hwText(o.hw),X,y,18,400,'#666c78','left',W-2*X);y+=30}y+=16}}
+ if(on.cut)for(const s of d.sheets){page('Раскрой');const h=Math.round(1100*s.B/s.L);T(`${s.m.n}: листов ${s.sheets.length}, лист ${s.L}×${s.B}, полезно ${Math.round(s.use*100)}%`,X,y,22,600,'#14161b','left',W-2*X);y+=24;if(s.big.length){y+=14;T('Не входят в лист: '+s.big.map(q=>`№${q.no} ${q.n} ${q.l}×${q.w}`).join(', '),X,y,18,400,'#b3202f','left',W-2*X);y+=20}
   for(let i=0;i<s.sheets.length;i++){need(h+40,'Раскрой');T(`Лист ${i+1}`,X,y+14,18,400,'#666c78');y+=26;await pic(sheetSVG(s,i,1100),1100,h)}}
- page('Закупка');let gr='';for(const[a,n,q,u]of d.buy){if(a!==gr){need(80,'Закупка');y+=14;T(gr=a,X,y,21,700,'#a9521c');y+=34}need(32,'Закупка');T(n,X+20,y,20,400,'#14161b','left',850);T(`${fmt(q,2)} ${u}`,W-X,y,20,600,'#14161b','right');line();y+=33}
- flush();return makePDF(pages)}
+ if(on.buy){page('Закупка');let gr='';for(const[a,n,q,u]of d.buy){if(a!==gr){need(80,'Закупка');y+=14;T(gr=a,X,y,21,700,'#a9521c');y+=34}need(32,'Закупка');T(n,X+20,y,20,400,'#14161b','left',850);T(`${fmt(q,2)} ${u}`,W-X,y,20,600,'#14161b','right');line();y+=33}}
+ flush();return pages}
 // ctx: {modal, mh, toast, copy, download, need, fname, sheet(), setSheet(s)}
 export function shopModal(p,r,v,std,ctx){let tab='det',d=shopData(r,v,std,ctx.sheet());const m=ctx.modal(ctx.mh('Для цеха: '+esc(v.name))+`<div class="mc shop"><div class="seg w stb">${[['det','Детали'],['cut','Раскрой'],['buy','Закупка'],['draw','Чертежи']].map(q=>`<button data-t="${q[0]}">${q[1]}</button>`).join('')}</div><div class="sb"></div></div><div class="mf"><button class="b pri" data-x1>Excel</button><button class="b" data-x2>PDF</button></div>`,'full'),el=m.querySelector('.sb');
  const V={det:()=>notes(v).map(n=>`<p class="mu">${n}</p>`).join('')+d.mods.map(o=>`<section class="box dm"><b class="dh">№${o.no} ${esc(o.n)} <small>${o.size}</small></b>${byMat(o).map(([n,l])=>`<span class="cap">${esc(n)}</span>${l.map(q=>`<div class="dr1"><span>${esc(q.n)}<small>кромка: ${edgeText(q.e)}</small></span><b>${q.l} × ${q.w}</b><i>${q.q} шт</i></div>`).join('')}`).join('')}${Object.keys(o.hw).length?`<p class="mu">Фурнитура: ${esc(hwText(o.hw))}</p>`:''}</section>`).join(''),
@@ -45,4 +45,4 @@ export function shopModal(p,r,v,std,ctx){let tab='det',d=shopData(r,v,std,ctx.sh
  const show=()=>{m.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));el.innerHTML=d.mods.length?V[tab]():'<p class="mu empty">В этом варианте пока нет модулей.</p>'};show();
  const file=k=>`${ctx.fname(p.name)} — ${ctx.fname(v.name)} — цех.${k}`;
  m.addEventListener('click',async e=>{const z=e.target.closest('.shs');if(z)return z.classList.toggle('zm');const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tab=b.dataset.t;show();m.querySelector('.mc').scrollTop=0}else if(b.dataset.s){ctx.setSheet(SHEETS[+b.dataset.s]);d=shopData(r,v,std,ctx.sheet());show()}else if('cp'in b.dataset)ctx.copy(buyText(p,r,v,d.buy));
-  else if('x1'in b.dataset||'x2'in b.dataset){const pdf='x2'in b.dataset;if(!d.mods.length)return ctx.toast('Сначала поставьте модули');if(!ctx.need(pdf?'PDF для цеха':'Excel для цеха'))return;b.disabled=true;try{if(pdf){ctx.toast('Готовлю PDF…');ctx.download(await shopPDF(p,r,v,std,d),file('pdf'))}else ctx.download(excel(p,r,v,d),file('xlsx'));ctx.toast((pdf?'PDF':'Excel')+' готов')}catch(x){console.error(x);ctx.toast('Не получилось собрать файл')}b.disabled=false}});return m}
+  else if('x1'in b.dataset||'x2'in b.dataset){if(!d.mods.length)return ctx.toast('Сначала поставьте модули');if('x2'in b.dataset)return ctx.pdf();if(!ctx.need('Excel для цеха'))return;ctx.download(excel(p,r,v,d),file('xlsx'));ctx.toast('Excel готов')}});return m}

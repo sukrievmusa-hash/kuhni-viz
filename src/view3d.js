@@ -67,7 +67,11 @@ export class Viewer{
  size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.5:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;this.cam.fov=w<h?68:52;this.cam.updateProjectionMatrix();this.draw()}
  draw(){if(this.q)return;this.q=requestAnimationFrame(()=>{this.q=0;this.frame()})}
  frame(){if(!this.w)return;if(this.busy){setTimeout(()=>this.draw(),60);return}const ch=this.C.update();let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}
-  this.hideWalls();this.R.render(this.S,this.cam);if(ch||an||this.moving)this.draw()}
+  this.hideWalls();this.R.render(this.S,this.cam);this.onFrame?.();if(ch||an||this.moving)this.draw()}
+ // точки для подписей размеров выделенного предмета: [x, y] на экране
+ dims(id){let g=null;const it=this.v?.items.find(o=>o.id===id);if(!it||!this.w)return null;this.W.traverse(o=>{if(o.userData.id===id&&!g&&o.isGroup)g=o});if(!g)return null;const z=size(it,this.std),c=K[it.t].corner,W=it.w*M/2,D=(c?it.w:z.d)*M/2,y0=z.el*M,y1=(z.el+z.h)*M;
+  this.cam.updateMatrixWorld();g.updateWorldMatrix(true,false);const P=(x,y,zz)=>{const q=new THREE.Vector3(x,y,zz).applyMatrix4(g.matrixWorld).project(this.cam);return q.z<1&&Math.abs(q.x)<.98&&Math.abs(q.y)<.98?[(q.x+1)/2*this.w,(1-q.y)/2*this.h]:null};
+  return{w:P(0,y1,D),h:P(W,(y0+y1)/2,D),d:P(-W,y1,0),z}}
  now(){this.C.update();this.hideWalls();this.R.render(this.S,this.cam)}
  hideWalls(){const p=this.cam.position;for(const w of this.walls){const out=(p.x-w.c.x)*w.n.x+(p.z-w.c.z)*w.n.z<-.02,hide=out&&!w.always;for(const m of w.ms){m.material.colorWrite=!hide;m.material.depthWrite=!hide;if(m.userData.cap)m.visible=!hide}for(const m of w.vis)m.visible=!hide}
   if(this.ceil)this.ceil.visible=p.y<this.H-.02&&this.view!=='top';const hi=p.y>this.H;for(const w of this.walls)for(const m of w.vis)if(m.userData.sky&&hi)m.visible=false}
