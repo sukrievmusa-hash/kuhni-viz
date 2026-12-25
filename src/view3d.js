@@ -47,11 +47,12 @@ function tileTex(kind,pw,ph,col,gr,seed=1){const key=[kind,pw,ph,col,gr].join();
   case'big':case'marb':case'tile':case'chk':{const tw=kind==='chk'?30:60,th=kind==='chk'?30:kind==='tile'?60:120,img=kind==='tile'?TX.concrete.image:TX.marble.image;for(let i=0;i<pw/tw;i++)for(let j=0;j<ph/th;j++){const x=S(i*tw),y=S(j*th),w=S(tw),h=S(th);g.save();g.beginPath();g.rect(x+gp/2,y+gp/2,w-gp,h-gp);g.clip();
     const dark=kind==='chk'&&(i+j)%2;g.fillStyle=dark?'#1f2022':col;g.fillRect(x,y,w,h);g.globalAlpha=kind==='tile'?.55:dark?.25:.9;g.globalCompositeOperation=dark?'screen':'multiply';g.drawImage(img,(i*137+j*61)%400,(j*211)%400,600,600,x,y,w,h);g.restore()}break}}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;TT.set(key,t);return t}
+let GLOW=null;function glowTex(){if(GLOW)return GLOW;const c=document.createElement('canvas');c.width=8;c.height=128;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,8,128);GLOW=new THREE.CanvasTexture(c);GLOW.colorSpace=THREE.SRGBColorSpace;return GLOW}
 const G=new Map;const rbox=(w,h,d,r=.0025)=>{const k=[w,h,d,r].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.2,h/2.2,d/2.2)));return G.get(k)};
 const bx=(w,h,d)=>{const k='b'+[w,h,d].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new THREE.BoxGeometry(w,h,d));return G.get(k)};
 const tex=(t,rx,ry)=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(rx,ry);return c};
 export class Viewer{
- constructor(){textures();this.el=document.createElement('canvas');this.el.className='gl';
+ constructor(){textures();this.lite=innerWidth<900||matchMedia('(pointer:coarse)').matches;this.el=document.createElement('canvas');this.el.className='gl';
   const R=this.R=new THREE.WebGLRenderer({canvas:this.el,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
   RectAreaLightUniformsLib.init();
   this.S=new THREE.Scene;const pm=new THREE.PMREMGenerator(R);this.env=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();this.S.environment=this.env;
@@ -63,9 +64,9 @@ export class Viewer{
   let d0=null;this.el.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:Date.now()}});
   this.el.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const b=this.el.getBoundingClientRect(),p=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(p,this.cam);
    const hits=rc.intersectObjects(this.W.children,true).filter(h=>h.object.visible&&!h.object.userData.wall&&h.object.material?.colorWrite!==false);let id=null;for(const h of hits){let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o){id=o.userData.id;break}if(h.object.userData.solid)break}this.onPick?.(id)})}
- size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.75:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;this.cam.fov=w<h?68:52;this.cam.updateProjectionMatrix();this.draw()}
+ size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.5:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;this.cam.fov=w<h?68:52;this.cam.updateProjectionMatrix();this.draw()}
  draw(){if(this.q)return;this.q=requestAnimationFrame(()=>{this.q=0;this.frame()})}
- frame(){if(!this.w)return;const ch=this.C.update();let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}
+ frame(){if(!this.w)return;if(this.busy){setTimeout(()=>this.draw(),60);return}const ch=this.C.update();let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}
   this.hideWalls();this.R.render(this.S,this.cam);if(ch||an||this.moving)this.draw()}
  now(){this.C.update();this.hideWalls();this.R.render(this.S,this.cam)}
  hideWalls(){const p=this.cam.position;for(const w of this.walls){const out=(p.x-w.c.x)*w.n.x+(p.z-w.c.z)*w.n.z<-.02,hide=out&&!w.always;for(const m of w.ms){m.material.colorWrite=!hide;m.material.depthWrite=!hide;if(m.userData.cap)m.visible=!hide}for(const m of w.vis)m.visible=!hide}
@@ -74,7 +75,9 @@ export class Viewer{
  setOpen(v,now){this.openT=v?1:0;if(now){this.open=this.openT;this.applyOpen()}this.R.shadowMap.needsUpdate=true;this.draw()}
  applyOpen(){const t=this.open,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;for(const a of this.anim){if(a.k==='rot')a.o.rotation[a.ax]=a.max*e;else a.o.position[a.ax]=a.base+a.max*e}for(const g of this.gaps||[])g.visible=t<.02;this.R.shadowMap.needsUpdate=true}
  clear(){this.W.traverse(o=>{if(o.isReflector){o.dispose?.();return}if(o.material&&!o.material.shared){const m=o.material;for(const k of['map'])m[k]?.userData?.own&&m[k].dispose();m.dispose()}if(o.isLight&&o.dispose)o.dispose()});this.W.clear();this.walls=[];this.anim=[];this.gaps=[];this.ceil=null}
- set(r,v,std,o={}){this.r=r;this.v=v;this.std=std||STD;this.selId=o.sel||null;this.build();const key=r.id+'|'+r.w+'|'+r.l+'|'+this.view+'|'+(v.items.length>0);if(this.key!==key||o.reframe){this.key=key;this.preset(this.view,o.wall)}this.R.shadowMap.needsUpdate=true;this.draw()}
+ set(r,v,std,o={}){this.r=r;this.v=v;this.std=std||STD;this.selId=o.sel||null;this.build();const key=r.id+'|'+r.w+'|'+r.l+'|'+this.view+'|'+(v.items.length>0);if(this.key!==key||o.reframe){this.key=key;this.preset(this.view,o.wall)}this.R.shadowMap.needsUpdate=true;
+  // шейдеры собираем в фоне, чтобы смена дня и вечера не подвешивала телефон
+  const t=this.ct=(this.ct||0)+1;if(this.R.compileAsync){this.busy=1;this.R.compileAsync(this.S,this.cam).catch(()=>{}).then(()=>{if(t===this.ct){this.busy=0;this.draw()}})}this.draw()}
  // ---------- ракурсы
  focus(){const r=this.r,v=this.v,its=v.items.filter(o=>K[o.t].lv!=='obs');if(!its.length)return{c:[r.w/2,r.l/2],n:[0,-1],b:{x0:0,y0:0,x1:r.w,y1:r.l}};let b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9},n=[0,0];
   for(const o of its){const f=foot(o,this.std);b={x0:Math.min(b.x0,f.x0),y0:Math.min(b.y0,f.y0),x1:Math.max(b.x1,f.x1),y1:Math.max(b.y1,f.y1)};const q=N[o.r];n[0]+=q[0]*o.w;n[1]+=q[1]*o.w}const l=Math.hypot(...n)||1;return{c:[(b.x0+b.x1)/2,(b.y0+b.y1)/2],n:[n[0]/l,n[1]/l],b}}
@@ -257,16 +260,22 @@ export class Viewer{
   const win=r.ops.find(o=>o.type!=='door');let dir;
   if(win&&!eve){const st=wallStart(r,win.wall),u=U[win.wall],n=N[win.wall],s=win.off+win.w/2,p=[st[0]+u[0]*s,st[1]+u[1]*s];dir=[p[0]*M-n[0]*3.2+u[0]*.9,(win.sill+win.h)*M+2.2,p[1]*M-n[1]*3.2+u[1]*.9]}
   else dir=[c[0]+1.5,H+3,c[1]+2.5];
-  const sun=new THREE.DirectionalLight(eve?0x8aa0c8:0xfff3e2,eve?.12:win?2.6:1.3);sun.position.set(...dir);sun.target.position.set(c[0],0,c[1]);sun.castShadow=true;const sc=sun.shadow.camera,R=Math.max(r.w,r.l)*M*.75+.6;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=.1;sc.far=14;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;sun.shadow.radius=3;W.add(sun,sun.target);
+  const sun=new THREE.DirectionalLight(eve?0x8aa0c8:0xfff3e2,eve?.12:win?2.6:1.3);sun.position.set(...dir);sun.target.position.set(c[0],0,c[1]);sun.castShadow=!eve;const sc=sun.shadow.camera,R=Math.max(r.w,r.l)*M*.75+.6;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=.1;sc.far=14;sun.shadow.mapSize.set(this.lite?1024:2048,this.lite?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;sun.shadow.radius=3;W.add(sun,sun.target);
   // заполняющий свет с потолка, без теней
   const fill=new THREE.PointLight(0xfff1e0,eve?0:.35,0,2);fill.position.set(c[0],H*.6,c[1]);W.add(fill);
   if(eve){// споты на потолке
-   const nx=Math.max(1,Math.round(r.w/150)),ny=Math.max(1,Math.round(r.l/150));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i+.5)/nx*r.w*M,z=(j+.5)/ny*r.l*M,sp=new THREE.SpotLight(0xffe6c8,7/(nx*ny)**.3,0,PI*.38,.8,2);sp.position.set(x,H-.02,z);sp.target.position.set(x,0,z);W.add(sp,sp.target);const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshBasicMaterial({color:0xfff4e0}));d.position.set(x,H-.002,z);W.add(d)}}
+   let nx=Math.max(1,Math.round(r.w/150)),ny=Math.max(1,Math.round(r.l/150));if(this.lite){nx=Math.min(nx,2);ny=Math.min(ny,2)}for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i+.5)/nx*r.w*M,z=(j+.5)/ny*r.l*M,sp=new THREE.SpotLight(0xffe6c8,7/(nx*ny)**.3,0,PI*.38,.8,2);sp.position.set(x,H-.02,z);sp.target.position.set(x,0,z);W.add(sp,sp.target);const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshBasicMaterial({color:0xfff4e0}));d.position.set(x,H-.002,z);W.add(d)}}
   else for(let i=0;i<2;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.4}));d.position.set(c[0]+(i?.6:-.6),H-.002,c[1]);W.add(d)}
   // подсветка под навесными
-  if(v.led){const ups=v.items.filter(o=>isUp(o)&&o.t!=='hd'&&!K[o.t].corner);for(const o of ups){const z=size(o,std),f=foot(o,std),n=N[o.r],cx=(f.x0+f.x1)/2*M,cz=(f.y0+f.y1)/2*M,el=z.el*M,len=o.w*M-.04,fz=z.d*M/2-.03;
+  if(v.led){const ups=v.items.filter(o=>isUp(o)&&o.t!=='hd'&&!K[o.t].corner),spans=[];for(const o of ups){const z=size(o,std),f=foot(o,std),n=N[o.r],cx=(f.x0+f.x1)/2*M,cz=(f.y0+f.y1)/2*M,el=z.el*M,len=o.w*M-.04,fz=z.d*M/2-.03;
     const strip=new THREE.Mesh(bx(len,.006,.012),this.m.led);strip.position.set(cx+n[0]*fz,el-.004,cz+n[1]*fz);strip.rotation.y=-o.r*PI/2;W.add(strip);
-    if(eve){const ra=new THREE.RectAreaLight(0xfff0dc,7,len,.05);ra.position.set(cx+n[0]*fz,el-.01,cz+n[1]*fz);ra.lookAt(cx+n[0]*fz,0,cz+n[1]*fz);W.add(ra)}}}
+    // соседние навесные у одной стены — одна полоса света
+    const st=wallStart(r,o.r),u=U[o.r],a0=((f.x0+f.x1)/2-st[0])*u[0]+((f.y0+f.y1)/2-st[1])*u[1]-o.w/2,a1=a0+o.w,sp=spans.find(q=>q.w===o.r&&Math.abs(q.el-el)<.01&&a0<=q.b+2&&a1>=q.a-2);if(sp){sp.a=Math.min(sp.a,a0);sp.b=Math.max(sp.b,a1)}else spans.push({w:o.r,a:a0,b:a1,el,d:z.d})}
+   if(eve)for(const q of spans){const st=wallStart(r,q.w),u=U[q.w],n=N[q.w],m=(q.a+q.b)/2,len=(q.b-q.a)*M-.04,x=st[0]*M+u[0]*m*M,z=st[1]*M+u[1]*m*M;
+    // мягкое пятно света на фартуке: дёшево и для телефона
+    const gl=new THREE.Mesh(new THREE.PlaneGeometry(len,.42),new THREE.MeshBasicMaterial({map:glowTex(),color:0xffcf98,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}));gl.position.set(x+n[0]*.008,q.el-.21,z+n[1]*.008);gl.rotation.y=-q.w*PI/2;gl.renderOrder=2;W.add(gl);this.walls[q.w]?.vis.push(gl);
+    const fz=q.d*M*.55,px=x+n[0]*fz,pz=z+n[1]*fz;if(this.lite){const pl=new THREE.PointLight(0xffe2bd,1.1*Math.min(2.5,len),Math.max(.9,len*.7),2);pl.position.set(px,q.el-.05,pz);W.add(pl)}
+    else{const ra=new THREE.RectAreaLight(0xfff0dc,6,len,.05);ra.position.set(px,q.el-.01,pz);ra.lookAt(px,0,pz);W.add(ra)}}}
   if(eve){const tone=new THREE.PointLight(0xffe2c0,.35,0,2);tone.position.set(c[0],1.2,c[1]);W.add(tone)}}
  highlight(){this.W.traverse(o=>{if(o.userData.selbox)o.removeFromParent()});const id=this.selId;if(!id)return;let g=null;this.W.traverse(o=>{if(o.userData.id===id&&!g)g=o});if(!g)return;const b=new THREE.Box3().setFromObject(g),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.x+.02,s.y+.02,s.z+.02)),new THREE.LineBasicMaterial({color:0xeda041,depthTest:false,transparent:true,opacity:.95}));l.position.copy(c);l.renderOrder=9;l.userData.selbox=1;this.W.add(l)}
