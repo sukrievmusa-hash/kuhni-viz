@@ -1,5 +1,6 @@
 // Кухня по ответам: перебирает расстановки, выбирает лучшие, подбирает стиль и материалы
 import {K,STYLES,autoKitchen,checks,placeAt,along,backWall,isLow,isUp,isTall} from './data.js';
+import {tidyDoors,clashes,clashSum} from './doors.js';
 export const ASK={lay:'auto',up:'yes',fr:'free',ov:'base',dw:60,ex:[],bud:'mid',style:'auto'};
 export const LAYN={line:'прямая',L:'угловая',U:'П-образная'};
 const isHob=o=>o.t==='bov'||o.hob;
@@ -24,11 +25,13 @@ function forLay(room,a,lay,std){const out=[],seen=new Set,sides=lay==='line'?['L
  for(let wall=0;wall<4;wall++)for(const side of sides){const opt={lay,wall,side:'R',frSide:side,fr:a.fr,ov:a.ov,dw:a.dw,up:a.up!=='no'};
   const items=extras(room,a,std,autoKitchen(room,opt,std));if(!items.length)continue;const sig=items.map(o=>[o.t,o.w,o.x,o.y].join()).sort().join('|');if(seen.has(sig))continue;seen.add(sig);
   let c=checks(room,{items,top:'acr'},std);// навесной, который попал на окно, лишний
-  const off=c.filter(q=>q.bad&&/на окно/.test(q.t)).flatMap(q=>q.ids).filter(id=>isUp(items.find(o=>o.id===id)));if(off.length){for(const id of off){const i=items.findIndex(o=>o.id===id);if(i>=0)items.splice(i,1)}c=checks(room,{items,top:'acr'},std)}
+  const off=c.filter(q=>q.bad&&/на окно/.test(q.t)).flatMap(q=>q.ids).filter(id=>isUp(items.find(o=>o.id===id)));if(off.length){for(const id of off){const i=items.findIndex(o=>o.id===id);if(i>=0)items.splice(i,1)}}
+  // петли, порядок шкафов: чтобы дверцы и ящики не задевали друг друга
+  tidyDoors(room,items,std,true);c=checks(room,{items,top:'acr'},std);
   const bad=c.filter(q=>q.bad),miss=missing(a,items),win=under(room,items,std),len=items.filter(o=>isLow(o)||isTall(o)).reduce((s,o)=>s+o.w,0),walls=new Set(items.filter(isLow).map(o=>backWall(o,room,std))).size;
   // угловая без угла — это уже не угловая
   const lost=lay==='line'?0:(lay==='U'?2:1)-items.filter(o=>o.t==='bcr').length;
-  out.push({lay,wall,items,bad,miss,win,len,lost,score:bad.length*1000+lost*500+miss.length*300+c.filter(q=>q.warn).length*120-(win?80:0)-len*.15-walls})}
+  out.push({lay,wall,items,bad,miss,win,len,lost,score:bad.length*1000+lost*500+miss.length*300+c.filter(q=>q.warn).length*120+Math.min(100,clashSum(clashes(room,items,std)))-(win?80:0)-len*.15-walls})}
  return out.sort((p,q)=>p.score-q.score)}
 const good=q=>q&&!q.bad.length&&!q.lost&&!q.miss.length;
 // список расстановок от лучшей к худшей и подсказка, если выбранная форма не подходит комнате
