@@ -59,11 +59,20 @@ export class Viewer{
   this.cam=new THREE.PerspectiveCamera(55,1,.05,60);this.W=new THREE.Group;this.S.add(this.W);
   this.C=new OrbitControls(this.cam,this.el);this.C.enableDamping=true;this.C.dampingFactor=.12;this.C.minDistance=.4;this.C.maxDistance=14;this.C.rotateSpeed=.55;this.C.zoomSpeed=.9;this.C.maxPolarAngle=PI*.495;this.C.screenSpacePanning=true;
   this.C.addEventListener('change',()=>this.draw());this.C.addEventListener('start',()=>{this.moving=1});this.C.addEventListener('end',()=>{this.moving=0;this.draw()});
-  this.mode='day';this.view='eye';this.open=0;this.openT=0;this.w=this.h=0;this.walls=[];this.anim=[];this.gaps=[];this.pick=[];this.sel=null;this.onPick=null;
+  this.mode='day';this.view='eye';this.open=0;this.openT=0;this.w=this.h=0;this.walls=[];this.anim=[];this.gaps=[];this.pick=[];this.sel=null;this.onPick=null;this.onDrag=null;
   // касание предмета в 3D выделяет его
-  let d0=null;this.el.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:Date.now()}});
-  this.el.addEventListener('pointerup',e=>{if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const b=this.el.getBoundingClientRect(),p=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(p,this.cam);
-   const hits=rc.intersectObjects(this.W.children,true).filter(h=>h.object.visible&&!h.object.userData.wall&&h.object.material?.colorWrite!==false);let id=null;for(const h of hits){let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o){id=o.userData.id;break}if(h.object.userData.solid)break}this.onPick?.(id)})}
+  let d0=null,dg=null;this.el.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:Date.now()};if(dg||!e.isPrimary||!this.selId||!this.onDrag)return;
+   const h=this.hit(e);if(h?.id!==this.selId)return;dg={id:h.id,p:e.pointerId,at:this.spot(e)};this.C.enabled=false;this.el.setPointerCapture?.(e.pointerId)},true);
+  // выделенный предмет едет за пальцем, остальное пересобирается, когда его отпустят
+  this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));this.place(dg.id)});
+  const end=e=>{if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
+  this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;this.onPick?.(this.hit(e)?.id||null)})}
+ ray(e){const b=this.el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.cam);return rc}
+ hit(e){for(const h of this.ray(e).intersectObjects(this.W.children,true)){if(!h.object.visible||h.object.userData.wall||h.object.userData.selbox||h.object.material?.colorWrite===false)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o)return{id:o.userData.id};if(h.object.userData.solid)return null}return null}
+ // куда смотрит палец: стена и расстояние от её начала, точка на полу; всё в см
+ spot(e){const{origin:a,direction:d}=this.ray(e).ray,r=this.r;let wall=null,best=1e9;for(let i=0;i<4;i++){const n=N[i],u=U[i],st=wallStart(r,i),k=d.x*n[0]+d.z*n[1];if(k>-1e-4)continue;const t=((st[0]*M-a.x)*n[0]+(st[1]*M-a.z)*n[1])/k,s=((a.x+d.x*t)/M-st[0])*u[0]+((a.z+d.z*t)/M-st[1])*u[1];if(t>0&&t<best&&s>-1&&s<wallLen(r,i)+1){best=t;wall={wall:i,s}}}
+  const t=d.y<-1e-3?-a.y/d.y:0;return{wall,floor:t>0?[(a.x+d.x*t)/M,(a.z+d.z*t)/M]:null}}
+ place(id){const it=this.v.items.find(o=>o.id===id);if(!it)return;const f=foot(it,this.std);this.W.traverse(o=>{if(o.userData.id===id&&o.isGroup){o.position.set((f.x0+f.x1)/2*M,0,(f.y0+f.y1)/2*M);o.rotation.y=-it.r*PI/2}});this.R.shadowMap.needsUpdate=true;this.highlight();this.draw()}
  size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.5:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;this.cam.fov=w<h?68:52;this.cam.updateProjectionMatrix();this.draw()}
  draw(){if(this.q)return;this.q=requestAnimationFrame(()=>{this.q=0;this.frame()})}
  frame(){if(!this.w)return;if(this.busy){setTimeout(()=>this.draw(),60);return}const ch=this.C.update();let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}

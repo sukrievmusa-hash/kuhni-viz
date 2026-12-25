@@ -70,7 +70,7 @@ input:not([type=checkbox]):not([type=color]),select,textarea{border-radius:14px}
 .plan .tag{max-width:calc(100% - 160px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3r .dr button.on{background:var(--bl);color:var(--on)}
 .chk p{font-size:12.5px;margin:0}.chk .ok{color:var(--gr)}.chk .wrn{color:#d39b2a}.chk .err{color:var(--er)}
-:root[data-theme=light] .chk .wrn{color:#9a6b0c}
+:root:not([data-theme=dark]) .chk .wrn{color:#9a6b0c}
 .wfld{width:84px!important;min-height:36px!important;padding:5px 10px!important;border-radius:18px!important}
 .sw .wd{position:absolute;inset:5px;border-radius:9px;background:repeating-linear-gradient(100deg,#0000 0 3px,#0002 3px 4px)}
 .prs{display:flex;flex-direction:column;gap:6px}.pr{display:flex;align-items:center;gap:10px}.pr span{flex:1;font-size:13px}.pr small{display:block;color:var(--mu);font-size:11.5px}.pr input{width:118px!important;flex:none;text-align:right}.pr input.mine{border-color:var(--bl)}
@@ -135,3 +135,12 @@ a.b{text-decoration:none}
 .pdm .ck{padding:6px 0;border-bottom:1px solid var(--ln)}.pdm .ck b{display:block;font-weight:600}.pdm small,.pdok small{color:var(--mu);font-size:12.5px}.pdok{display:grid;justify-items:center;gap:6px;padding:18px 0;text-align:center;overflow-wrap:anywhere}.pdok svg{color:var(--lk)}
 @media(max-width:899px){.ed.card1 .panel{position:static;max-height:none;box-shadow:none}.ed.card1 .hide,.ed.card1 .ptog,.ed.card1 .selbar,.ed[data-tab=mod] .ptog{display:none}.ed.card1 .pc{padding:10px 12px 12px;overflow:visible}
 .ed[data-tab=mod]:not(.open) .fabm,.ed[data-tab=room]:not(.open) .fabm{display:inline-flex;position:absolute;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;min-height:48px;padding:0 18px 0 14px;border-radius:24px;box-shadow:0 6px 18px #0008}.ed[data-tab=room]:not(.open) .fabm{bottom:calc(106px + env(safe-area-inset-bottom))}.ed[data-view="2d"]:not(.open) .ptools{right:134px}}
+/* на телефоне панель не лежит поверх комнаты: сцена ужимается; мебель — лентой; переключатель оформления */
+.ths button{display:grid;place-items:center;min-width:34px;padding:4px!important}.home .ths{margin-left:0;flex:none}.home .top .acc{margin-left:auto}.v3i{display:none}
+.chr,.tiles{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.chr::-webkit-scrollbar,.tiles::-webkit-scrollbar{display:none}.chr .pill{flex:none;white-space:nowrap}.tiles{margin:0 -12px;padding:0 12px}
+.tile{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px;border:1px solid var(--ln);border-radius:15px;background:var(--cd);text-align:center}.tile svg{flex:none;height:40px;width:auto;color:var(--lk)}.tile b{font-size:11.5px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.tile:active,.tile.hot{border-color:var(--bl);background:var(--nt)}
+@media(max-width:899px){.ed .ths{display:none}.v3r{display:none}.v3i{display:flex;flex-direction:column;gap:7px;position:absolute;right:8px;top:8px;z-index:2}.v3i .ib:not(.pri){background:color-mix(in srgb,var(--pn) 90%,transparent)}
+.ed .panel,.ed[data-tab=par] .panel{position:static;flex:none;max-height:46%;box-shadow:none}.ed.card1 .panel,.ed[data-tab=show] .panel{max-height:none}.hide{margin:6px 0 2px;min-height:30px;font-size:13px}.ed.open .ptog{display:none}
+.ed.open:not(.card1)[data-view=both][data-tab=room] .v3,.ed.open:not(.card1)[data-view=both]:not([data-tab=room]) .plan,.ed.open:not(.card1):not([data-tab=show]) .cams{display:none}
+.ed.open[data-tab=kp] .stage,.ed[data-tab=kp] .hide{display:none}.ed.open[data-tab=kp] .panel{flex:1;max-height:none;min-height:0;border-radius:0;border-top:0}.ed[data-tab=kp] .pc{padding-top:12px}
+[data-a=zi],[data-a=zo]{display:none}body:has(.ed.card1) .toast{bottom:270px}}
