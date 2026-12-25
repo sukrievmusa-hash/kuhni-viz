@@ -37,7 +37,7 @@ function demo(){const a=D.newProject('Кухня у окна'),r=a.rooms[0];r.w=
  const v2=JSON.parse(JSON.stringify(v));v2.id=uid();v2.name='Вариант 2: неоклассика';v2.fac='emat';v2.fcol='#9ba693';v2.fcol2='#f2f1ec';v2.fp='shaker';v2.style='neo';v2.top='qz';v2.tcol='#efede9';v2.ap='stone';v2.hd='rail';v2.hc='brass';v2.hw='blum';v2.items.forEach(o=>o.id=uid());r.variants.push(v2);r.active=v.id;
  const b=D.newProject('Прихожая: шкаф-купе'),q=b.rooms[0];q.name='Прихожая';q.w=280;q.l=180;q.ops=[{id:uid(),wall:2,type:'door',off:40,w:90,h:205,sill:0}];const w=q.variants[0];w.name='Купе с зеркалом';w.fac='ldsp';w.fcol='#b48655';w.led=false;
  w.items=[{id:uid(),t:'wc',w:240,r:0,x:120,y:30,h:250,doors:3,fill:['ldsp','mirror','ldsp'],sec:[{f:'rail'},{f:'shelf'},{f:'mix'}]}];b.updated-=864e5;a.demo=b.demo=1;return[a,b]}
-const theme=()=>DB.theme==='light'?'light':'dark',setTheme=()=>{document.documentElement.dataset.theme=theme();document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme()==='light'?'#ffffff':'#1c1815')};setTheme();
+const theme=()=>DB.theme==='dark'?'dark':'light',setTheme=()=>{document.documentElement.dataset.theme=theme();document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme()==='light'?'#ffffff':'#1c1815')};setTheme();
 const S={room:null,tab:'room',view:'2d',open:true,sel:null,snap:true,step:1,hist:[],redo:[],vp:null,day:'day',doors:false,cam:'eye',q:'',sort:'new',find:'',guides:[],prev:null,pm:'plan',wall:0,inside:false,auto:false,acc:null,kpv:'kp',guide:0,more:false,tint:false,lastSel:null};
 let cur=null,v3=null,kpv=null,saveT;
 const room=()=>cur.rooms.find(r=>r.id===S.room)||cur.rooms[0],vr=()=>V(room()),std=()=>cur.std||(cur.std={...D.STD});

@@ -108,7 +108,7 @@ export class Viewer{
   return{own:c=>own[c]??=fac(c),fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
    steel:S({color:0xc9cdd1,metalness:.75,roughness:.3}),chrome:S({color:0xe8eaec,metalness:1,roughness:.08}),dark:P({color:0x0d0d0e,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.2}),alu:S({color:0xa6abb0,metalness:1,roughness:.35}),
    hand:S(v.hc==='black'?{color:0x1d1e20,metalness:.5,roughness:.45}:v.hc==='brass'?{color:0xb8925a,metalness:1,roughness:.28}:{color:0x9ea3a8,metalness:1,roughness:.3}),fabric:S({color:0x8d8578,roughness:.95}),gap:S({color:0x2c2b29,roughness:.9}),black:S({color:0x232426,roughness:.45}),inner:S({color:0xf0eee9,roughness:.7}),glass:P({color:0xdfeff5,roughness:.03,transparent:true,opacity:.28,envMapIntensity:1.4,depthWrite:false}),
-   mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:new THREE.Color(v.wcol||'#f1eee8').multiplyScalar(eve?.99:1),roughness:.92}),ceil:S({color:0xfbfaf7,roughness:.95}),
+   mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:new THREE.Color(v.wcol||'#f1eee8').multiplyScalar(eve?.99:1),roughness:.92}),ceil:S({color:0xfbfaf7,emissive:0xfff6ea,emissiveIntensity:eve?.05:.22,roughness:.95}),
    floor:(()=>{const f=v.flr||'parq',q=FLOOR[f],c={herrw:'#c79a68',tile:'#d4d0c8',marb:'#f2f0ec',chk:'#efede8',hexf:'#d9d3c8'}[f];const mp=f==='parq'||f==='lam'?tex(T.parq,1,1):tex(tileTex(f,q[1],q[2],c,f==='herrw'?'#7a5a3c':f==='chk'?'#d8d6d0':'#c9c5bd'),1,1);mp.userData.own=1;mp.userData.p=q;return S({color:f==='lam'?0xc9c6c0:0xffffff,map:mp,roughness:f==='marb'||f==='chk'?.25:f==='tile'?.6:.48,envMapIntensity:f==='marb'?.8:.5})})(),white:S({color:0xf6f6f4,roughness:.5}),ceram:S({color:0xf1ede6,roughness:.25}),leaf:S({color:0x4d7a45,roughness:.7}),plinth:fac(v.fcol),led:new THREE.MeshBasicMaterial({color:eve&&v.led?0xfff1d6:0xdedbd4})}}
  // ---------- сборка сцены
  build(){this.clear();const r=this.r,v=this.v,std=this.std,eve=this.mode==='eve',W=this.W,m=this.mats();this.m=m;this.H=r.h*M;
@@ -260,14 +260,14 @@ export class Viewer{
   for(const o of v.items.filter(o=>isLow(o)&&backWall(o,r,std)==null&&!K[o.t].corner)){const f=foot(o,std),w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M)}}
  // ---------- свет
  lights(){const r=this.r,v=this.v,eve=this.mode==='eve',W=this.W,H=r.h*M,c=[r.w/2*M,r.l/2*M],std=this.std;
-  this.S.environmentIntensity=eve?.08:.42;
-  const hemi=new THREE.HemisphereLight(0xfff8ee,0xb8a690,eve?.05:.35);W.add(hemi);
+  this.S.environmentIntensity=eve?.14:.55;
+  const hemi=new THREE.HemisphereLight(0xfff8ee,eve?0xb8a690:0xf0e6d8,eve?.25:.7);W.add(hemi);
   const win=r.ops.find(o=>o.type!=='door');let dir;
   if(win&&!eve){const st=wallStart(r,win.wall),u=U[win.wall],n=N[win.wall],s=win.off+win.w/2,p=[st[0]+u[0]*s,st[1]+u[1]*s];dir=[p[0]*M-n[0]*3.2+u[0]*.9,(win.sill+win.h)*M+2.2,p[1]*M-n[1]*3.2+u[1]*.9]}
   else dir=[c[0]+1.5,H+3,c[1]+2.5];
   const sun=new THREE.DirectionalLight(eve?0x8aa0c8:0xfff3e2,eve?.12:win?2.6:1.3);sun.position.set(...dir);sun.target.position.set(c[0],0,c[1]);sun.castShadow=!eve;const sc=sun.shadow.camera,R=Math.max(r.w,r.l)*M*.75+.6;sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.near=.1;sc.far=14;sun.shadow.mapSize.set(this.lite?1024:2048,this.lite?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;sun.shadow.radius=3;W.add(sun,sun.target);
   // заполняющий свет с потолка, без теней
-  const fill=new THREE.PointLight(0xfff1e0,eve?0:.35,0,2);fill.position.set(c[0],H*.6,c[1]);W.add(fill);
+  const fill=new THREE.PointLight(0xfff1e0,eve?0:.5,0,2);fill.position.set(c[0],H*.6,c[1]);W.add(fill);
   if(eve){// споты на потолке
    let nx=Math.max(1,Math.round(r.w/150)),ny=Math.max(1,Math.round(r.l/150));if(this.lite){nx=Math.min(nx,2);ny=Math.min(ny,2)}for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i+.5)/nx*r.w*M,z=(j+.5)/ny*r.l*M,sp=new THREE.SpotLight(0xffe6c8,7/(nx*ny)**.3,0,PI*.38,.8,2);sp.position.set(x,H-.02,z);sp.target.position.set(x,0,z);W.add(sp,sp.target);const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshBasicMaterial({color:0xfff4e0}));d.position.set(x,H-.002,z);W.add(d)}}
   else for(let i=0;i<2;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.4}));d.position.set(c[0]+(i?.6:-.6),H-.002,c[1]);W.add(d)}
