@@ -5,7 +5,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN} from './data.js';
+import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR} from './data.js';
 const M=.01,PI=Math.PI;
 // ---------- текстуры, нарисованные в коде
 let TX=null;
@@ -25,6 +25,28 @@ function textures(){if(TX)return TX;TX={};
  TX.sky=(()=>{const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#8fb8e3');gr.addColorStop(.55,'#cfe1ef');gr.addColorStop(.62,'#b7c2b0');gr.addColorStop(1,'#7f8c74');g.fillStyle=gr;g.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
  TX.night=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0b1220');gr.addColorStop(.6,'#1b2638');gr.addColorStop(1,'#10141a');g.fillStyle=gr;g.fillRect(0,0,256,256);const rn=rnd(4);for(let i=0;i<40;i++){g.fillStyle=`rgba(255,${200+rn()*40|0},120,${.4+rn()*.5})`;g.fillRect(rn()*256,150+rn()*90,2,3)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
  return TX}
+// ---------- плитка: рисуем раскладку на холсте. Кусок текстуры = pw×ph см
+const TT=new Map,PX=16;
+function shade(c,f){const x=new THREE.Color(c);x.offsetHSL(0,0,f);return'#'+x.getHexString()}
+function tileTex(kind,pw,ph,col,gr,seed=1){const key=[kind,pw,ph,col,gr].join();if(TT.has(key))return TT.get(key);const sc=Math.min(PX,1024/Math.max(pw,ph)),W=Math.round(pw*sc),H=Math.round(ph*sc),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),rn=rnd(seed*97+W),gp=Math.max(2,.22*sc);
+ g.fillStyle=gr;g.fillRect(0,0,W,H);
+ const fillT=(path,jit=.025,gl=1)=>{const b=g.getTransform();g.save();path();g.clip();const cc=shade(col,(rn()-.5)*jit*2);g.fillStyle=cc;g.fill();if(gl){const bb=path.bb||[0,0,W,H],gr2=g.createLinearGradient(bb[0],bb[1],bb[2],bb[3]);gr2.addColorStop(0,'rgba(255,255,255,.16)');gr2.addColorStop(.5,'rgba(255,255,255,0)');gr2.addColorStop(1,'rgba(0,0,0,.07)');g.fillStyle=gr2;g.fill()}g.restore()};
+ const rect=(x,y,w,h,jit,r=1.2)=>{const p=()=>{g.beginPath();g.roundRect(x+gp/2,y+gp/2,w-gp,h-gp,r*sc*.3)};p.bb=[x,y,x,y+h];fillT(p,jit)};
+ const wrap=(fn)=>{for(const dx of[-W,0,W])for(const dy of[-H,0,H]){g.save();g.translate(dx,dy);fn();g.restore()}};
+ const S=v=>v*sc;
+ switch(kind){
+  case'subway':wrap(()=>{for(let j=0;j<2;j++)for(let i=-1;i<3;i++)rect(S(i*15+(j%2?7.5:0)),S(j*7.5),S(15),S(7.5),.03)});break;
+  case'subv':wrap(()=>{for(let i=0;i<2;i++)for(let j=-1;j<3;j++)rect(S(i*7.5),S(j*15+(i%2?7.5:0)),S(7.5),S(15),.03)});break;
+  case'sq':wrap(()=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)rect(S(i*10),S(j*10),S(10),S(10),.025)});break;
+  case'mos':for(let i=0;i<6;i++)for(let j=0;j<6;j++)rect(S(i*2.5),S(j*2.5),S(2.5),S(2.5),.09,.4);break;
+  case'zel':for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=S(i*10),y=S(j*10),w=S(10),q=()=>{g.beginPath();const o=()=>(rn()-.5)*gp*.8;g.moveTo(x+gp/2+o(),y+gp/2+o());g.lineTo(x+w-gp/2+o(),y+gp/2+o());g.lineTo(x+w-gp/2+o(),y+w-gp/2+o());g.lineTo(x+gp/2+o(),y+w-gp/2+o());g.closePath()};q.bb=[x,y,x+w,y+w];fillT(q,.12);
+    g.save();q();g.clip();for(let k=0;k<3;k++){const rg=g.createRadialGradient(x+rn()*w,y+rn()*w,0,x+rn()*w,y+rn()*w,w*.6);rg.addColorStop(0,`rgba(255,255,255,${.1+rn()*.12})`);rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(x,y,w,w)}g.restore()}break;
+  case'hex':case'hexf':{const r=kind==='hex'?5:10,hw=Math.sqrt(3)*r;wrap(()=>{for(let j=-1;j<3;j++)for(let i=-1;i<4;i++){const cx=S(i*hw+(j%2?hw/2:0)),cy=S(j*1.5*r),R=S(r)-gp*.6,p=()=>{g.beginPath();for(let k=0;k<6;k++){const a=PI/6+k*PI/3;g.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a))}g.closePath()};p.bb=[cx-R,cy-R,cx+R,cy+R];fillT(p,kind==='hexf'?.04:.03)}});break}
+  case'herr':case'herrw':{const cw=kind==='herr'?7.5:12,st=kind==='herr'?5:12,n=Math.round(pw/cw),wood=kind==='herrw';for(let i=0;i<n;i++){const x0=S(i*cw),x1=S((i+1)*cw),sg=i%2?1:-1,dy=S(cw)*sg;for(let k=-3;k<ph/st+3;k++){const y=S(k*st),p=()=>{g.beginPath();g.moveTo(x0+gp/2,y+gp/2);g.lineTo(x1-gp/2,y+dy+gp/2);g.lineTo(x1-gp/2,y+dy+S(st)-gp/2);g.lineTo(x0+gp/2,y+S(st)-gp/2);g.closePath()};p.bb=[x0,y,x1,y+S(st)];
+    if(wood){g.save();p();g.clip();g.fillStyle=shade(col,(rn()-.5)*.12);g.fill();g.globalAlpha=.35;g.drawImage(TX.wood.image,rn()*600,rn()*600,200,200,x0,Math.min(y,y+dy),x1-x0,Math.abs(dy)+S(st));g.restore()}else fillT(p,.03)}}break}
+  case'big':case'marb':case'tile':case'chk':{const tw=kind==='chk'?30:60,th=kind==='chk'?30:kind==='tile'?60:120,img=kind==='tile'?TX.concrete.image:TX.marble.image;for(let i=0;i<pw/tw;i++)for(let j=0;j<ph/th;j++){const x=S(i*tw),y=S(j*th),w=S(tw),h=S(th);g.save();g.beginPath();g.rect(x+gp/2,y+gp/2,w-gp,h-gp);g.clip();
+    const dark=kind==='chk'&&(i+j)%2;g.fillStyle=dark?'#1f2022':col;g.fillRect(x,y,w,h);g.globalAlpha=kind==='tile'?.55:dark?.25:.9;g.globalCompositeOperation=dark?'screen':'multiply';g.drawImage(img,(i*137+j*61)%400,(j*211)%400,600,600,x,y,w,h);g.restore()}break}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;TT.set(key,t);return t}
 const G=new Map;const rbox=(w,h,d,r=.0025)=>{const k=[w,h,d,r].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.2,h/2.2,d/2.2)));return G.get(k)};
 const bx=(w,h,d)=>{const k='b'+[w,h,d].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new THREE.BoxGeometry(w,h,d));return G.get(k)};
 const tex=(t,rx,ry)=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(rx,ry);return c};
@@ -74,12 +96,12 @@ export class Viewer{
    if(wood){m.map=tex(T.wood,1.2,1);m.map.userData.own=1;m.color.multiplyScalar(1.12)}return m};
   const tk=TCOL.find(q=>q[1]===v.tcol)?.[2]||'solid',top=new THREE.MeshPhysicalMaterial({color:new THREE.Color(tk==='marble'||tk==='dmarble'?'#ffffff':v.tcol),roughness:v.top==='ldsp'?.55:tk==='concrete'?.6:.22,clearcoat:v.top==='ldsp'?0:.35,clearcoatRoughness:.2,envMapIntensity:.8});
   if(tk!=='solid'){top.map=tex(T[tk==='wood'?'wood':tk],1,1);top.map.userData.own=1;if(tk==='wood')top.map.rotation=PI/2}
-  const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:new THREE.Color(v.acol),map:tex(T.tile,1,1),roughness:.2,clearcoat:.6,envMapIntensity:1}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map)ap.map.userData.own=1;
+  const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:0xffffff,map:tex(tileTex(v.apt||'subway',...APT[v.apt||'subway'].slice(1),v.acol,v.gr||'#ece9e3'),1,1),roughness:v.apt==='zel'?.08:.22,clearcoat:v.apt==='zel'?1:.6,envMapIntensity:1}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map)ap.map.userData.own=1;
   return{fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
    steel:S({color:0xc9cdd1,metalness:.75,roughness:.3}),chrome:S({color:0xe8eaec,metalness:1,roughness:.08}),dark:P({color:0x0d0d0e,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.2}),alu:S({color:0xa6abb0,metalness:1,roughness:.35}),
    hand:S(v.hc==='black'?{color:0x1d1e20,metalness:.5,roughness:.45}:v.hc==='brass'?{color:0xb8925a,metalness:1,roughness:.28}:{color:0x9ea3a8,metalness:1,roughness:.3}),fabric:S({color:0x8d8578,roughness:.95}),gap:S({color:0x2c2b29,roughness:.9}),black:S({color:0x232426,roughness:.45}),inner:S({color:0xf0eee9,roughness:.7}),glass:P({color:0xdfeff5,roughness:.03,transparent:true,opacity:.28,envMapIntensity:1.4,depthWrite:false}),
-   mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:eve?0xeee7dc:0xf1eee8,roughness:.92}),ceil:S({color:0xfbfaf7,roughness:.95}),
-   floor:S({color:0xffffff,map:tex(T.parq,1,1),roughness:.48,envMapIntensity:.5}),white:S({color:0xf6f6f4,roughness:.5}),ceram:S({color:0xf1ede6,roughness:.25}),leaf:S({color:0x4d7a45,roughness:.7}),plinth:fac(v.fcol),led:new THREE.MeshBasicMaterial({color:eve&&v.led?0xfff1d6:0xdedbd4})}}
+   mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:new THREE.Color(v.wcol||'#f1eee8').multiplyScalar(eve?.99:1),roughness:.92}),ceil:S({color:0xfbfaf7,roughness:.95}),
+   floor:(()=>{const f=v.flr||'parq',q=FLOOR[f],c={herrw:'#c79a68',tile:'#d4d0c8',marb:'#f2f0ec',chk:'#efede8',hexf:'#d9d3c8'}[f];const mp=f==='parq'||f==='lam'?tex(T.parq,1,1):tex(tileTex(f,q[1],q[2],c,f==='herrw'?'#7a5a3c':f==='chk'?'#d8d6d0':'#c9c5bd'),1,1);mp.userData.own=1;mp.userData.p=q;return S({color:f==='lam'?0xc9c6c0:0xffffff,map:mp,roughness:f==='marb'||f==='chk'?.25:f==='tile'?.6:.48,envMapIntensity:f==='marb'?.8:.5})})(),white:S({color:0xf6f6f4,roughness:.5}),ceram:S({color:0xf1ede6,roughness:.25}),leaf:S({color:0x4d7a45,roughness:.7}),plinth:fac(v.fcol),led:new THREE.MeshBasicMaterial({color:eve&&v.led?0xfff1d6:0xdedbd4})}}
  // ---------- сборка сцены
  build(){this.clear();const r=this.r,v=this.v,std=this.std,eve=this.mode==='eve',W=this.W,m=this.mats();this.m=m;this.H=r.h*M;
   const add=(g,mat,x,y,z,par=W,sh=true)=>{const o=new THREE.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;par.add(o);return o};
@@ -89,7 +111,7 @@ export class Viewer{
   for(const it of v.items)this.item(it,add);
   this.tops(add);this.lights();this.applyOpen();this.highlight()}
  room(add){const r=this.r,m=this.m,W=this.W,H=r.h*M,Wd=r.w*M,L=r.l*M,eve=this.mode==='eve';
-  const fl=add(new THREE.PlaneGeometry(Wd,L),m.floor,Wd/2,0,L/2,W,false);fl.rotation.x=-PI/2;m.floor.map.repeat.set(Wd/1.3,L/1.3);fl.userData.solid=1;
+  const fl=add(new THREE.PlaneGeometry(Wd,L),m.floor,Wd/2,0,L/2,W,false);fl.rotation.x=-PI/2;{const q=m.floor.map.userData.p||[0,130,130];m.floor.map.repeat.set(Wd/(q[1]/100),L/(q[2]/100))};fl.userData.solid=1;
   const ce=add(new THREE.PlaneGeometry(Wd,L),m.ceil,Wd/2,H,L/2,W,false);ce.rotation.x=PI/2;this.ceil=ce;
   const skyM=new THREE.MeshBasicMaterial({map:eve?TX.night:TX.sky});
   for(let i=0;i<4;i++){const st=wallStart(r,i),u=U[i],n=N[i],l=wallLen(r,i)*M,ax=st[0]*M,az=st[1]*M,ops=r.ops.filter(o=>o.wall===i);
@@ -225,7 +247,7 @@ export class Viewer{
    const pos=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)/1.6,pos.getZ(i)/1.6);
    const mesh=new THREE.Mesh(geo,m.top);const bas=new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0],0,u[1]),new THREE.Vector3(0,1,0),new THREE.Vector3(n[0],0,n[1]));bas.setPosition(st[0]*M+u[0]*a*M,y,st[1]*M+u[1]*a*M);mesh.applyMatrix4(bas);mesh.castShadow=mesh.receiveShadow=true;this.W.add(mesh);
    // фартук до навесных
-   const am=m.ap===m.top?m.top.clone():m.ap.clone();if(am.map){am.map=am.map.clone();am.map.needsUpdate=true;am.map.userData.own=1}const ap=new THREE.Mesh(new THREE.PlaneGeometry(L,std.ap*M),am);const mid=st[0]*M+u[0]*(a+b)/2*M,midz=st[1]*M+u[1]*(a+b)/2*M;ap.position.set(mid+n[0]*.003,(std.top+std.ap/2)*M,midz+n[1]*.003);ap.rotation.y=-g.wall*PI/2;ap.receiveShadow=true;if(am.map&&m.ap!==m.top){am.map.repeat.set(L/.6,std.ap*M/.3)}this.W.add(ap);this.walls[g.wall].ms.push(ap)}
+   const am=m.ap===m.top?m.top.clone():m.ap.clone();if(am.map){am.map=am.map.clone();am.map.needsUpdate=true;am.map.userData.own=1}const ap=new THREE.Mesh(new THREE.PlaneGeometry(L,std.ap*M),am);const mid=st[0]*M+u[0]*(a+b)/2*M,midz=st[1]*M+u[1]*(a+b)/2*M;ap.position.set(mid+n[0]*.003,(std.top+std.ap/2)*M,midz+n[1]*.003);ap.rotation.y=-g.wall*PI/2;ap.receiveShadow=true;if(am.map&&m.ap!==m.top){const q=APT[v.apt||'subway'];am.map.repeat.set(L/(q[1]/100),std.ap*M/(q[2]/100))}this.W.add(ap);this.walls[g.wall].ms.push(ap)}
   // островные нижние без стены: своя столешница
   for(const o of v.items.filter(o=>isLow(o)&&backWall(o,r,std)==null&&!K[o.t].corner)){const f=foot(o,std),w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M)}}
  // ---------- свет
