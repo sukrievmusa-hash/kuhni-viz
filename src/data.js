@@ -70,13 +70,16 @@ export const FAC={ldsp:'ЛДСП',film:'МДФ плёнка',emat:'Эмаль м
 export const FCOL=[['Белый','#f2f1ec'],['Молочный','#ebe3d3'],['Бежевый','#d6c4a8'],['Светло-серый','#c8c8c3'],['Кашемир','#a89c8c'],['Шалфей','#9ba693'],['Оливка','#6c6d4d'],['Синий','#2f3d55'],['Терракота','#a8604a'],['Графит','#3a3c3f'],['Чёрный','#1c1d1f'],['Дуб светлый','#d4b48a','wood'],['Дуб','#b48655','wood'],['Орех','#6b4630','wood']];
 export const TOPM={ldsp:'ЛДСП 38 мм',acr:'Искусственный камень',qz:'Кварц'};
 export const TCOL=[['Белый мрамор','#efede9','marble'],['Бетон','#a19d97','concrete'],['Дуб','#b98a5c','wood'],['Песок','#d8ccb6','solid'],['Антрацит','#323335','concrete'],['Чёрный мрамор','#1c1c1e','dmarble']];
-export const APM={tile:'Плитка',panel:'Стеновая панель',glass:'Стекло',stone:'Как столешница'};
+export const APM={tile:'Плитка',panel:'Стеновая панель',glass:'Стекло',stone:'Как столешница',none:'Без фартука'};
+// рисунок стеновой панели; цвет выбирается у гладкой, дерева и бетона
+export const APP={solid:'Гладкая',marble:'Мрамор',dmarble:'Чёрный мрамор',wood:'Дерево',concrete:'Бетон'};
+export const APW=[['Дуб','#b98a5c'],['Светлый дуб','#d6c4a8'],['Белёный дуб','#e6ddce'],['Орех','#7a5236'],['Венге','#46352b']];
 // раскладка плитки фартука: [название, ширина и высота куска текстуры в см]
-export const APT={subway:['Кабанчик',30,15],subv:['Кабанчик стоя',15,30],herr:['Ёлочка',15,30],hex:['Шестигранник',25.98,15],sq:['Квадрат 10×10',30,30],mos:['Мозаика',15,15],zel:['Зеллиж',30,30],big:['Мрамор 60×120',60,120]};
-export const GROUT=[['Светлая затирка','#ece9e3'],['Серая затирка','#9a9893'],['Тёмная затирка','#2f3033']];
+export const APT={subway:['Кабанчик',30,15],subv:['Кабанчик стоя',15,30],herr:['Ёлочка',15,30],hex:['Шестигранник',25.98,15],sq:['Квадрат 10×10',30,30],mos:['Мозаика',15,15],zel:['Зеллиж',30,30],big:['Мрамор 60×120',60,120],brick:['Кирпич',50,14],kit:['Палочки',15,30]};
+export const GROUT=[['Светлая затирка','#ece9e3'],['Серая затирка','#9a9893'],['Тёмная затирка','#2f3033'],['Бежевая затирка','#d3c3a8']];
 export const FLOOR={parq:['Паркетная доска',130,130],herrw:['Паркет ёлочкой',24,60],lam:['Ламинат серый',130,130],tile:['Керамогранит 60×60',120,120],marb:['Мрамор 60×120',120,120],chk:['Шахматка',60,60],hexf:['Шестигранник',51.96,30]};
 export const WALLC=[['Белый','#f1eee8'],['Тёплый серый','#dcd6cc'],['Бежевый','#e6dccb'],['Шалфей','#cfd6c8'],['Голубой','#d3dde3'],['Графит','#6f7275']];
-export const ACOL=[['Белый','#f1efea'],['Молочный','#ebe4d6'],['Бежевый','#ddd0bb'],['Серый','#9fa3a6'],['Шалфей','#a9b4a2'],['Изумруд','#3f6b5a'],['Синий','#3a5878'],['Терракота','#b8735c'],['Тёмный','#2e3134']];
+export const ACOL=[['Белый','#f1efea'],['Молочный','#ebe4d6'],['Бежевый','#ddd0bb'],['Серый','#9fa3a6'],['Шалфей','#a9b4a2'],['Изумруд','#3f6b5a'],['Синий','#3a5878'],['Терракота','#b8735c'],['Тёмный','#2e3134'],['Чёрный','#17181a'],['Песочный','#c9b08a'],['Голубой','#a9c3cf'],['Пудровый','#dcb9ad'],['Горчичный','#c89b3c'],['Оливковый','#7d8158'],['Бордовый','#6e2f35']];
 export const HND={rail:'Рейлинг',knob:'Кнопка',gola:'Без ручек (Gola)',push:'Нажатием (push)'};
 export const FPR={flat:'Гладкие',shaker:'Рамка',classic:'Классика',slat:'Реечные'};
 export const HCOL={chrome:'Хром',black:'Чёрные',brass:'Латунь'};
@@ -94,6 +97,10 @@ export const KIDC=[['Голубой','#9fc3d9'],['Мятный','#a9d3bf'],['Ж�
 export const HW={eco:'Эконом',soft:'С доводчиками',blum:'Blum'};
 export const WFILL={ldsp:'ЛДСП',mirror:'Зеркало',glass:'Стекло лакобель'};
 export const WSEC={shelf:'Полки',rail:'Штанга',drawers:'Ящики',mix:'Штанга и полки'};
+// фартук словами: материал, рисунок и цвет; и цвет для чертежа
+export const apHas=v=>v.ap!=='stone'&&v.ap!=='none'&&!(v.ap==='panel'&&(v.pt==='marble'||v.pt==='dmarble'));
+export const apName=v=>APM[v.ap]+(v.ap==='tile'?': '+APT[v.apt||'subway'][0].toLowerCase():v.ap==='panel'&&v.pt&&v.pt!=='solid'?': '+APP[v.pt].toLowerCase():'')+(apHas(v)?', '+colorName([...ACOL,...APW],v.acol).toLowerCase():'');
+export const apCol=v=>v.ap==='stone'?v.tcol:v.ap==='panel'&&v.pt==='marble'?'#efede9':v.ap==='panel'&&v.pt==='dmarble'?'#1c1c1e':v.acol;
 export const colorName=(l,c)=>(l.find(q=>q[1]===c)||['Свой цвет'])[0];
 // цвет фасада модуля: свой или общий для верха и низа
 export const facCol=(o,v)=>/^#[0-9a-f]{6}$/i.test(o.fc||'')?o.fc:isUp(o)?v.fcol2||v.fcol:v.fcol;
@@ -103,7 +110,7 @@ export const PRICES={
  c_low:['Корпус нижний, ЛДСП 16 мм',30000,'пог. м','Корпуса'],c_up:['Корпус навесной',24000,'пог. м','Корпуса'],c_tall:['Корпус пенала',62000,'пог. м','Корпуса'],
  f_ldsp:['Фасады ЛДСП',15000,'м²','Фасады'],f_film:['Фасады МДФ плёнка',28000,'м²','Фасады'],f_emat:['Фасады эмаль матовая',46000,'м²','Фасады'],f_egl:['Фасады эмаль глянец',54000,'м²','Фасады'],f_agt:['Фасады пластик AGT',36000,'м²','Фасады'],f_ven:['Фасады шпон',68000,'м²','Фасады'],f_glass:['Фасады со стеклом',42000,'м²','Фасады'],
  t_ldsp:['Столешница ЛДСП 38 мм',16000,'пог. м','Столешница и фартук'],t_acr:['Столешница искусственный камень',80000,'пог. м','Столешница и фартук'],t_qz:['Столешница кварц',130000,'пог. м','Столешница и фартук'],
- a_panel:['Фартук: стеновая панель',10000,'м²','Столешница и фартук'],a_tile:['Фартук: плитка «кабанчик» с укладкой',15000,'м²','Столешница и фартук'],a_tile_herr:['Фартук: плитка ёлочкой',21000,'м²','Столешница и фартук'],a_tile_hex:['Фартук: шестигранник',19000,'м²','Столешница и фартук'],a_tile_sq:['Фартук: плитка 10×10',14000,'м²','Столешница и фартук'],a_tile_mos:['Фартук: мозаика',26000,'м²','Столешница и фартук'],a_tile_zel:['Фартук: зеллиж ручной работы',34000,'м²','Столешница и фартук'],a_tile_big:['Фартук: керамогранит 60×120',18000,'м²','Столешница и фартук'],a_glass:['Фартук: стекло',42000,'м²','Столешница и фартук'],a_stone:['Фартук: камень',85000,'м²','Столешница и фартук'],
+ a_panel:['Фартук: стеновая панель',10000,'м²','Столешница и фартук'],a_tile:['Фартук: плитка «кабанчик» с укладкой',15000,'м²','Столешница и фартук'],a_tile_herr:['Фартук: плитка ёлочкой',21000,'м²','Столешница и фартук'],a_tile_hex:['Фартук: шестигранник',19000,'м²','Столешница и фартук'],a_tile_sq:['Фартук: плитка 10×10',14000,'м²','Столешница и фартук'],a_tile_mos:['Фартук: мозаика',26000,'м²','Столешница и фартук'],a_tile_zel:['Фартук: зеллиж ручной работы',34000,'м²','Столешница и фартук'],a_tile_big:['Фартук: керамогранит 60×120',18000,'м²','Столешница и фартук'],a_tile_brick:['Фартук: плитка под кирпич',17000,'м²','Столешница и фартук'],a_tile_kit:['Фартук: плитка-палочки',24000,'м²','Столешница и фартук'],a_glass:['Фартук: стекло',42000,'м²','Столешница и фартук'],a_stone:['Фартук: камень',85000,'м²','Столешница и фартук'],
  plinth:['Цоколь',3500,'пог. м','Фурнитура'],h_eco:['Петля',700,'шт','Фурнитура'],h_soft:['Петля с доводчиком',1500,'шт','Фурнитура'],h_blum:['Петля Blum',3800,'шт','Фурнитура'],
  r_eco:['Направляющие ящика',2500,'компл.','Фурнитура'],r_soft:['Направляющие с доводчиком',7500,'компл.','Фурнитура'],r_blum:['Ящик Blum Tandembox',21000,'компл.','Фурнитура'],
  l_eco:['Подъёмник',7000,'шт','Фурнитура'],l_soft:['Подъёмник с доводчиком',12000,'шт','Фурнитура'],l_blum:['Подъёмник Blum Aventos',34000,'шт','Фурнитура'],
@@ -156,7 +163,7 @@ export function est(room,v,P,std){const p=k=>k in P?P[k]:PRICES[k][1],add=(k,q,n
   if(o.t==='bsk'){sinks++;cuts++;tech+=0}if(o.t==='bov'||o.hob){cuts++;tech+=1+(o.t==='bov'?1:0)}if(o.t==='tov')tech+=2;if(o.t==='tfr'||o.t==='bdw'||o.t==='uh')tech++;if(o.t==='bbt')cargo++;
   if(k.lv==='low'||k.lv==='tall')golaL+=W*(F.filter(f=>f.kind==='drawer').length>1?F.filter(f=>f.kind==='drawer').length:1)}
  add('c_low',lowL);add('c_up',upL);add('c_tall',tallL);for(const f in face)add('f_'+f,face[f]);add('f_glass',glassA);
- if(topL){add('t_'+v.top,topL);add(v.ap==='tile'?({herr:'a_tile_herr',hex:'a_tile_hex',sq:'a_tile_sq',mos:'a_tile_mos',zel:'a_tile_zel',big:'a_tile_big'})[v.apt]||'a_tile':'a_'+v.ap,apL*std.ap/100)}add('plinth',plL);
+ if(topL){add('t_'+v.top,topL);add(v.ap==='tile'?({herr:'a_tile_herr',hex:'a_tile_hex',sq:'a_tile_sq',mos:'a_tile_mos',zel:'a_tile_zel',big:'a_tile_big',brick:'a_tile_brick',kit:'a_tile_kit'})[v.apt]||'a_tile':'a_'+v.ap,v.ap==='none'?0:apL*std.ap/100)}add('plinth',plL);
  add('h_'+v.hw,hinges);add('r_'+v.hw,runners);add('l_'+v.hw,lifts);if(v.hd==='gola')add('hn_gola',golaL);else if(v.hd==='push')add('hn_push',handles);else add('hn_'+v.hd,handles);
  add('cargo',cargo);if(v.led)add('led',ledL);add('sink',sinks);add('tap',sinks);add('cut',cuts);add('tech',tech);
  const len=lowL+tallL;if(len>0){add('asm',len);add('dlv',1)}else if(items.some(isWr))add('dlv',1);
@@ -166,7 +173,7 @@ export function est(room,v,P,std){const p=k=>k in P?P[k]:PRICES[k][1],add=(k,q,n
  return{rows:out,sum:out.reduce((s,r)=>s+r.s,0),len:Math.round((lowL+tallL)*100)/100,upL,topL}}
 // краткое описание варианта для КП
 export function spec(room,v,std){const it=v.items.filter(o=>K[o.t].lv!=='obs'),e=est(room,v,{},std),wr=it.filter(isWr),kit=it.filter(o=>!isWr(o)),s=[];
- if(kit.length){s.push(['Планировка',layoutName(room,v,std)]);s.push(['Длина кухни',fmt2(e.len)+' пог. м']);s.push(['Фасады',FAC[v.fac]+', '+colorName(FCOL,v.fcol).toLowerCase()+(v.fcol2&&v.fcol2!==v.fcol?' / '+colorName(FCOL,v.fcol2).toLowerCase():'')]);s.push(['Столешница',TOPM[v.top]+', '+colorName(TCOL,v.tcol).toLowerCase()]);s.push(['Фартук',v.ap==='tile'?'Плитка: '+(APT[v.apt||'subway'][0]).toLowerCase():APM[v.ap]]);s.push(['Ручки',HND[v.hd]]);s.push(['Фурнитура',HW[v.hw]]);s.push(['Модулей',String(kit.length)]);const t=kit.filter(o=>K[o.t].tech).map(o=>({sink:'мойка',oven:'духовка и варочная',dw:'посудомойка',hood:'вытяжка',fridge:'холодильник',tov:'духовка и СВЧ'}[K[o.t].tech]));if(t.length)s.push(['Под технику',[...new Set(t)].join(', ')])}
+ if(kit.length){s.push(['Планировка',layoutName(room,v,std)]);s.push(['Длина кухни',fmt2(e.len)+' пог. м']);s.push(['Фасады',FAC[v.fac]+', '+colorName(FCOL,v.fcol).toLowerCase()+(v.fcol2&&v.fcol2!==v.fcol?' / '+colorName(FCOL,v.fcol2).toLowerCase():'')]);s.push(['Столешница',TOPM[v.top]+', '+colorName(TCOL,v.tcol).toLowerCase()]);s.push(['Фартук',apName(v)]);s.push(['Ручки',HND[v.hd]]);s.push(['Фурнитура',HW[v.hw]]);s.push(['Модулей',String(kit.length)]);const t=kit.filter(o=>K[o.t].tech).map(o=>({sink:'мойка',oven:'духовка и варочная',dw:'посудомойка',hood:'вытяжка',fridge:'холодильник',tov:'духовка и СВЧ'}[K[o.t].tech]));if(t.length)s.push(['Под технику',[...new Set(t)].join(', ')])}
  for(const o of wr){const z=size(o,std);{const n=fronts(o,std).filter(f=>f.kind==='door'||f.kind==='slide').length;s.push([K[o.t].n,`${fmt(o.w)} × ${fmt(z.h)} × ${fmt(z.d)} см, `+(n?`дверей ${n}`:'открытая система')])}}
  return s}
 export function layoutName(room,v,std){const ws=new Set(v.items.filter(o=>isLow(o)||isTall(o)).map(o=>backWall(o,room,std)).filter(x=>x!=null));const n=ws.size;return n>=3?'П-образная':n===2?'Угловая':n===1?'Прямая':v.items.some(isLow)?'Остров':'—'}

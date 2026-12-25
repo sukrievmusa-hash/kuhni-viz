@@ -37,6 +37,8 @@ function tileTex(kind,pw,ph,col,gr,seed=1){const key=[kind,pw,ph,col,gr].join();
  switch(kind){
   case'subway':wrap(()=>{for(let j=0;j<2;j++)for(let i=-1;i<3;i++)rect(S(i*15+(j%2?7.5:0)),S(j*7.5),S(15),S(7.5),.03)});break;
   case'subv':wrap(()=>{for(let i=0;i<2;i++)for(let j=-1;j<3;j++)rect(S(i*7.5),S(j*15+(i%2?7.5:0)),S(7.5),S(15),.03)});break;
+  case'brick':wrap(()=>{for(let j=0;j<2;j++)for(let i=-1;i<3;i++)rect(S(i*25+(j%2?12.5:0)),S(j*7),S(25),S(7),.09,.8)});break;
+  case'kit':for(let i=0;i<6;i++)for(let j=0;j<2;j++)rect(S(i*2.5),S(j*15),S(2.5),S(15),.025,1);break;
   case'sq':wrap(()=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)rect(S(i*10),S(j*10),S(10),S(10),.025)});break;
   case'mos':for(let i=0;i<6;i++)for(let j=0;j<6;j++)rect(S(i*2.5),S(j*2.5),S(2.5),S(2.5),.09,.4);break;
   case'zel':for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=S(i*10),y=S(j*10),w=S(10),q=()=>{g.beginPath();const o=()=>(rn()-.5)*gp*.8;g.moveTo(x+gp/2+o(),y+gp/2+o());g.lineTo(x+w-gp/2+o(),y+gp/2+o());g.lineTo(x+w-gp/2+o(),y+w-gp/2+o());g.lineTo(x+gp/2+o(),y+w-gp/2+o());g.closePath()};q.bb=[x,y,x+w,y+w];fillT(q,.12);
@@ -66,9 +68,9 @@ export class Viewer{
   // выделенный предмет едет за пальцем, остальное пересобирается, когда его отпустят
   this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));this.place(dg.id)});
   const end=e=>{if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
-  this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;this.onPick?.(this.hit(e)?.id||null)})}
+  this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const h=this.hit(e);this.onPick?.(h?.id||null,h?.part)})}
  ray(e){const b=this.el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.cam);return rc}
- hit(e){for(const h of this.ray(e).intersectObjects(this.W.children,true)){if(!h.object.visible||h.object.userData.wall||h.object.userData.selbox||h.object.material?.colorWrite===false)continue;let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o)return{id:o.userData.id};if(h.object.userData.solid)return null}return null}
+ hit(e){for(const h of this.ray(e).intersectObjects(this.W.children,true)){const q=h.object.userData;if(!h.object.visible||q.wall&&!q.part||q.selbox||h.object.material?.colorWrite===false)continue;if(q.part)return{part:q.part};let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o)return{id:o.userData.id};if(h.object.userData.solid)return null}return null}
  // куда смотрит палец: стена и расстояние от её начала, точка на полу; всё в см
  spot(e){const{origin:a,direction:d}=this.ray(e).ray,r=this.r;let wall=null,best=1e9;for(let i=0;i<4;i++){const n=N[i],u=U[i],st=wallStart(r,i),k=d.x*n[0]+d.z*n[1];if(k>-1e-4)continue;const t=((st[0]*M-a.x)*n[0]+(st[1]*M-a.z)*n[1])/k,s=((a.x+d.x*t)/M-st[0])*u[0]+((a.z+d.z*t)/M-st[1])*u[1];if(t>0&&t<best&&s>-1&&s<wallLen(r,i)+1){best=t;wall={wall:i,s}}}
   const t=d.y<-1e-3?-a.y/d.y:0;return{wall,floor:t>0?[(a.x+d.x*t)/M,(a.z+d.z*t)/M]:null}}
@@ -112,7 +114,8 @@ export class Viewer{
    if(wood){m.map=tex(T.wood,1.2,1);m.map.userData.own=1;m.color.multiplyScalar(1.12)}return m};
   const tk=TCOL.find(q=>q[1]===v.tcol)?.[2]||'solid',top=new THREE.MeshPhysicalMaterial({color:new THREE.Color(tk==='marble'||tk==='dmarble'?'#ffffff':v.tcol),roughness:v.top==='ldsp'?.55:tk==='concrete'?.6:.22,clearcoat:v.top==='ldsp'?0:.35,clearcoatRoughness:.2,envMapIntensity:.8});
   if(tk!=='solid'){top.map=tex(T[tk==='wood'?'wood':tk],1,1);top.map.userData.own=1;if(tk==='wood')top.map.rotation=PI/2}
-  const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:0xffffff,map:tex(tileTex(v.apt||'subway',...APT[v.apt||'subway'].slice(1),v.acol,v.gr||'#ece9e3'),1,1),roughness:v.apt==='zel'?.08:.22,clearcoat:v.apt==='zel'?1:.6,envMapIntensity:1}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map)ap.map.userData.own=1;
+  const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:0xffffff,map:tex(tileTex(v.apt||'subway',...APT[v.apt||'subway'].slice(1),v.acol,v.gr||'#ece9e3'),1,1),roughness:v.apt==='zel'?.08:.22,clearcoat:v.apt==='zel'?1:.6,envMapIntensity:1}):v.ap==='none'?S({color:new THREE.Color(v.wcol||'#f1eee8'),roughness:.92}):v.ap==='panel'&&T[v.pt]?S({color:v.pt==='marble'||v.pt==='dmarble'?0xffffff:new THREE.Color(v.acol),map:tex(T[v.pt],1,1),roughness:v.pt==='concrete'?.7:.4}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map){ap.map.userData.own=1;if(v.ap==='panel'&&v.pt==='wood')ap.map.rotation=PI/2}
+  if(v.ap==='tile'&&v.apt==='brick'){ap.clearcoat=0;ap.roughness=.85}
   const own={};// свои цвета модулей, материал один на цвет
   return{own:c=>own[c]??=fac(c),fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
    steel:S({color:0xc9cdd1,metalness:.75,roughness:.3}),chrome:S({color:0xe8eaec,metalness:1,roughness:.08}),dark:P({color:0x0d0d0e,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.2}),alu:S({color:0xa6abb0,metalness:1,roughness:.35}),
@@ -128,12 +131,12 @@ export class Viewer{
   for(const it of v.items)this.item(it,add);
   this.tops(add);this.lights();this.applyOpen();this.highlight()}
  room(add){const r=this.r,m=this.m,W=this.W,H=r.h*M,Wd=r.w*M,L=r.l*M,eve=this.mode==='eve';
-  const fl=add(new THREE.PlaneGeometry(Wd,L),m.floor,Wd/2,0,L/2,W,false);fl.rotation.x=-PI/2;{const q=m.floor.map.userData.p||[0,130,130];m.floor.map.repeat.set(Wd/(q[1]/100),L/(q[2]/100))};fl.userData.solid=1;
+  const fl=add(new THREE.PlaneGeometry(Wd,L),m.floor,Wd/2,0,L/2,W,false);fl.rotation.x=-PI/2;{const q=m.floor.map.userData.p||[0,130,130];m.floor.map.repeat.set(Wd/(q[1]/100),L/(q[2]/100))};fl.userData.solid=1;fl.userData.part='flr';
   const ce=add(new THREE.PlaneGeometry(Wd,L),m.ceil,Wd/2,H,L/2,W,false);ce.rotation.x=PI/2;this.ceil=ce;
   const skyM=new THREE.MeshBasicMaterial({map:eve?TX.night:TX.sky});
   for(let i=0;i<4;i++){const st=wallStart(r,i),u=U[i],n=N[i],l=wallLen(r,i)*M,ax=st[0]*M,az=st[1]*M,ops=r.ops.filter(o=>o.wall===i);
    const sh=new THREE.Shape([[0,0],[l,0],[l,H],[0,H]].map(q=>new THREE.Vector2(...q)));for(const o of ops){const x0=Math.max(.005,o.off*M),x1=Math.min(l-.005,(o.off+o.w)*M),y0=o.type==='door'?.0005:o.sill*M,y1=Math.min(H-.01,(o.type==='door'?0:o.sill+o.h)*M+(o.type==='door'?o.h*M:0));sh.holes.push(new THREE.Path([[x0,y0],[x0,y1],[x1,y1],[x1,y0]].map(q=>new THREE.Vector2(...q))))}
-   const g=new THREE.ShapeGeometry(sh),mat=m.wall.clone(),mesh=new THREE.Mesh(g,mat),bas=new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0],0,u[1]),new THREE.Vector3(0,1,0),new THREE.Vector3(n[0],0,n[1]));bas.setPosition(ax,0,az);mesh.applyMatrix4(bas);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.wall=1;W.add(mesh);
+   const g=new THREE.ShapeGeometry(sh),mat=m.wall.clone(),mesh=new THREE.Mesh(g,mat),bas=new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0],0,u[1]),new THREE.Vector3(0,1,0),new THREE.Vector3(n[0],0,n[1]));bas.setPosition(ax,0,az);mesh.applyMatrix4(bas);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.wall=1;mesh.userData.part='flr';W.add(mesh);
    // наружная сторона стены и торец, чтобы сверху стена читалась толщиной
    const T=.12,ms=[mesh],P=(a,y,d)=>new THREE.Vector3(ax+u[0]*a-n[0]*d,y,az+u[1]*a-n[1]*d);
    const cap=new THREE.Mesh(bx(l+2*T,.02,T),new THREE.MeshStandardMaterial({color:0x2c2724,roughness:.9}));cap.position.copy(P(l/2,H+.01,T/2));cap.rotation.y=-i*PI/2;cap.userData.cap=1;cap.userData.wall=1;W.add(cap);ms.push(cap);
@@ -262,11 +265,11 @@ export class Viewer{
    const geo=new THREE.ExtrudeGeometry(sh,{depth:tt,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2});geo.rotateX(PI/2);geo.translate(0,tt,0);
    // uv в метрах для текстуры
    const pos=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)/1.6,pos.getZ(i)/1.6);
-   const mesh=new THREE.Mesh(geo,m.top);const bas=new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0],0,u[1]),new THREE.Vector3(0,1,0),new THREE.Vector3(n[0],0,n[1]));bas.setPosition(st[0]*M+u[0]*a*M,y,st[1]*M+u[1]*a*M);mesh.applyMatrix4(bas);mesh.castShadow=mesh.receiveShadow=true;this.W.add(mesh);
+   const mesh=new THREE.Mesh(geo,m.top);const bas=new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0],0,u[1]),new THREE.Vector3(0,1,0),new THREE.Vector3(n[0],0,n[1]));bas.setPosition(st[0]*M+u[0]*a*M,y,st[1]*M+u[1]*a*M);mesh.applyMatrix4(bas);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part='top';this.W.add(mesh);
    // фартук до навесных
-   const am=m.ap===m.top?m.top.clone():m.ap.clone();if(am.map){am.map=am.map.clone();am.map.needsUpdate=true;am.map.userData.own=1}const ap=new THREE.Mesh(new THREE.PlaneGeometry(L,std.ap*M),am);const mid=st[0]*M+u[0]*(a+b)/2*M,midz=st[1]*M+u[1]*(a+b)/2*M;ap.position.set(mid+n[0]*.003,(std.top+std.ap/2)*M,midz+n[1]*.003);ap.rotation.y=-g.wall*PI/2;ap.receiveShadow=true;if(am.map&&m.ap!==m.top){const q=APT[v.apt||'subway'];am.map.repeat.set(L/(q[1]/100),std.ap*M/(q[2]/100))}this.W.add(ap);this.walls[g.wall].ms.push(ap)}
+   const La=(b-g.a)*M,am=m.ap===m.top?m.top.clone():m.ap.clone();if(am.map){am.map=am.map.clone();am.map.needsUpdate=true;am.map.userData.own=1}const ap=new THREE.Mesh(new THREE.PlaneGeometry(La,std.ap*M),am);const mid=st[0]*M+u[0]*(g.a+b)/2*M,midz=st[1]*M+u[1]*(g.a+b)/2*M;ap.position.set(mid+n[0]*.003,(std.top+std.ap/2)*M,midz+n[1]*.003);ap.rotation.y=-g.wall*PI/2;ap.receiveShadow=true;ap.userData.part='ap';if(am.map){const q=v.ap==='tile'?APT[v.apt||'subway']:[0,160,160],rx=La/(q[1]/100),ry=std.ap*M/(q[2]/100);am.map.repeat.set(...(am.map.rotation?[ry,rx]:[rx,ry]))}this.W.add(ap);this.walls[g.wall].ms.push(ap)}
   // островные нижние без стены: своя столешница
-  for(const o of v.items.filter(o=>isLow(o)&&backWall(o,r,std)==null&&!K[o.t].corner)){const f=foot(o,std),w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M)}}
+  for(const o of v.items.filter(o=>isLow(o)&&backWall(o,r,std)==null&&!K[o.t].corner)){const f=foot(o,std),w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M).userData.part='top'}}
  // ---------- свет
  lights(){const r=this.r,v=this.v,eve=this.mode==='eve',W=this.W,H=r.h*M,c=[r.w/2*M,r.l/2*M],std=this.std;
   this.S.environmentIntensity=eve?.14:.55;

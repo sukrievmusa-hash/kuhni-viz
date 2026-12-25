@@ -161,3 +161,8 @@ a.b{text-decoration:none}
 @media(min-width:640px) and (max-width:899px) and (max-height:500px){.ed{grid-template:52px 1fr/76px 300px 1fr}.top{height:52px}.tabs button{height:62px}.ed .plan .ptools select,.ed .plan [data-a=zi],.ed .plan [data-a=zo]{display:none}}
 @media(max-width:639px),(max-width:899px) and (min-height:501px){.ed.open .selbar,.ed.open .ptools>:not(.gr):not([data-a=fit]){display:none}.ed:not([data-view="3d"]) .vch{max-width:min(230px,calc(100% - 166px))}.ed .pmb{top:10px}.ed[data-pm=elev]:not([data-view="3d"]) .pmb{top:56px}}
 @media(min-width:640px) and (max-width:899px) and (max-height:500px){.ed .vch{max-width:170px}.ed .pmb{top:52px;max-width:100%}.sty{grid-template-columns:1fr}.ed .cams button{padding:5px 6px;font-size:12px}.v3r{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}}
+.tp-brick{background:repeating-linear-gradient(0deg,var(--g) 0 1.5px,transparent 1.5px 7.5px),repeating-linear-gradient(90deg,var(--c) 0 20px,var(--g) 20px 22px)}.tp-kit{background:repeating-linear-gradient(0deg,var(--g) 0 1.5px,transparent 1.5px 15px),repeating-linear-gradient(90deg,var(--c) 0 3.5px,var(--g) 3.5px 4.5px)}
+.acc1.on{scroll-margin-top:8px}
+/* одна поверхность: ленты вместо сеток, чтобы цвет был виден сразу */
+.only1 .pc .wrap:not(.sw),.only1 .tl{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.only1 .pc .wrap::-webkit-scrollbar,.only1 .tl::-webkit-scrollbar{display:none}.only1 .pc .pill{flex:none;white-space:nowrap}.only1 .tl button{flex:none;width:80px}
+.only1 .sw{gap:7px}.only1 .sw button,.only1 .own{width:36px;height:36px}

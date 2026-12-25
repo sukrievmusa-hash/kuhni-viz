@@ -1,5 +1,5 @@
 // Для цеха: номера модулей, деталировка, раскрой листов и список закупки. Все размеры здесь в миллиметрах.
-import {K,U,N,FAC,FCOL,TOPM,TCOL,APM,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,wsecs,isLow,isUp,isTall,isWr,isSlide,isWood,colorName,facCol} from './data.js';
+import {K,U,N,FAC,FCOL,TOPM,TCOL,apName,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,wsecs,isLow,isUp,isTall,isWr,isSlide,isWood,colorName,facCol} from './data.js';
 export const T=16;// толщина ЛДСП
 export const SHEETS=[[2750,1830],[2800,2070],[2440,1830]];
 export const TRIM=10,KERF=4;// обрезка края листа и ширина пропила
@@ -80,7 +80,7 @@ export function shopping(room,v,std,mods,sheets){const L=[],add=(g,n,q,u)=>{if(q
  const ed={},hw={},ord={};for(const o of mods){for(const p of o.parts){const x=edgeLen(p);if(x&&p.m.sheet){const k=p.m.face||p.e[1]===2?`Кромка 2 мм · ${p.m.c||''}`:`Кромка 0,4 мм · ${p.m.c||''}`;ed[k]=(ed[k]||0)+x}if(!p.m.sheet)ord[p.m.n]=(ord[p.m.n]||0)+p.q}for(const k in o.hw)hw[k]=(hw[k]||0)+o.hw[k]}
  for(const k in ed)add('Кромка (с запасом 10%)',k,up(ed[k]),'м');for(const k in ord)add('Фасады на заказ (размеры в деталировке)',k,ord[k],'шт');
  for(const t of tops(room,v,std))add('Столешница, фартук, цоколь',`${TOPM[v.top]} · ${colorName(TCOL,v.tcol)}, ${t.l}×${t.w} мм`,1,'шт');
- const R=runs(room,v,std).reduce((s,g)=>s+g.len,0)/100;add('Столешница, фартук, цоколь',`Фартук: ${v.ap==='stone'?'как столешница':APM[v.ap].toLowerCase()}`,Math.round(R*std.ap)/100,'м²');
+ const R=runs(room,v,std).reduce((s,g)=>s+g.len,0)/100;if(v.ap!=='none')add('Столешница, фартук, цоколь',`Фартук: ${apName(v).toLowerCase()}`,Math.round(R*std.ap)/100,'м²');
  let pl=0,led=0,gola=0;for(const o of v.items){const k=K[o.t],w=o.w/100;if(isLow(o)||isTall(o)&&o.t!=='fr')pl+=k.corner?2*w-1.12:w;if(isUp(o)&&o.t!=='hd')led+=w;if(isLow(o))gola+=(k.corner?2*w-1.12:w)*Math.max(1,fronts(o,std).filter(f=>f.kind==='drawer').length)}
  const m1=x=>Math.ceil(x*10)/10;add('Столешница, фартук, цоколь',`Цоколь, высота ${Math.round(plinth(std)*10)} мм`,m1(pl),'м');
  for(const k of Object.keys(hw).sort((a,b)=>a.localeCompare(b,'ru')))add('Фурнитура',k,hw[k],/^Направляющие|^Комплект/.test(k)?'компл.':'шт');
