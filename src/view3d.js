@@ -5,7 +5,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL} from './data.js';
+import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN} from './data.js';
 const M=.01,PI=Math.PI;
 // ---------- текстуры, нарисованные в коде
 let TX=null;
@@ -77,7 +77,7 @@ export class Viewer{
   const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:new THREE.Color(v.acol),map:tex(T.tile,1,1),roughness:.2,clearcoat:.6,envMapIntensity:1}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map)ap.map.userData.own=1;
   return{fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
    steel:S({color:0xc9cdd1,metalness:.75,roughness:.3}),chrome:S({color:0xe8eaec,metalness:1,roughness:.08}),dark:P({color:0x0d0d0e,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.2}),alu:S({color:0xa6abb0,metalness:1,roughness:.35}),
-   hand:S({color:0x9ea3a8,metalness:1,roughness:.3}),gap:S({color:0x2c2b29,roughness:.9}),black:S({color:0x232426,roughness:.45}),inner:S({color:0xf0eee9,roughness:.7}),glass:P({color:0xdfeff5,roughness:.03,transparent:true,opacity:.28,envMapIntensity:1.4,depthWrite:false}),
+   hand:S(v.hc==='black'?{color:0x1d1e20,metalness:.5,roughness:.45}:v.hc==='brass'?{color:0xb8925a,metalness:1,roughness:.28}:{color:0x9ea3a8,metalness:1,roughness:.3}),fabric:S({color:0x8d8578,roughness:.95}),gap:S({color:0x2c2b29,roughness:.9}),black:S({color:0x232426,roughness:.45}),inner:S({color:0xf0eee9,roughness:.7}),glass:P({color:0xdfeff5,roughness:.03,transparent:true,opacity:.28,envMapIntensity:1.4,depthWrite:false}),
    mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:eve?0xeee7dc:0xf1eee8,roughness:.92}),ceil:S({color:0xfbfaf7,roughness:.95}),
    floor:S({color:0xffffff,map:tex(T.parq,1,1),roughness:.48,envMapIntensity:.5}),white:S({color:0xf6f6f4,roughness:.5}),ceram:S({color:0xf1ede6,roughness:.25}),leaf:S({color:0x4d7a45,roughness:.7}),plinth:fac(v.fcol),led:new THREE.MeshBasicMaterial({color:eve&&v.led?0xfff1d6:0xdedbd4})}}
  // ---------- сборка сцены
@@ -147,6 +147,8 @@ export class Viewer{
    const fr=new THREE.Group,b=.05;for(const[ww,hh,xx,yy]of[[fw,b,0,fh/2-b/2],[fw,b,0,-fh/2+b/2],[b,fh-2*b,-fw/2+b/2,0],[b,fh-2*b,fw/2-b/2,0]])A(rbox(ww,hh,ft,.002),mat,xx,yy,0,fr);A(bx(fw-2*b+.004,fh-2*b+.004,.004),m.glass,0,0,0,fr,false);mesh=fr}
   else mesh=new THREE.Mesh(rbox(fw,fh2,ft,.0028),mat),mesh.castShadow=mesh.receiveShadow=true;
   piv.add(mesh);
+  if(K[it.t].kid&&mesh.isMesh){const cs=it.kc||['#9fc3d9','#f2f1ec'];mesh.material=this.kmat(q.kind==='door'?cs[(q.idx||0)%2]:cs[1])}
+  const fp=this.v.fp;if(fp&&fp!=='flat'&&mesh.isMesh&&!K[it.t].kid&&!['slide','panel','glass'].includes(q.kind))this.profile(mesh,fw,fh2,ft,mesh.material,fp);
   if(q.kind==='slide'&&q.fill==='mirror'){const rf=new Reflector(new THREE.PlaneGeometry(fw-.05,fh-.07),{textureWidth:512,textureHeight:1024,color:0xb9c0c4,clipBias:.003});rf.position.z=ft/2+.0015;rf.userData.mirror=1;const ob=rf.onBeforeRender;rf.onBeforeRender=(...a)=>{this.showWalls();ob.apply(rf,a);this.hideWalls()};piv.add(rf)}
   // ручка
   const hd=this.v.hd,hm=m.hand;if(hd!=='gola'&&hd!=='push'&&q.kind!=='panel'){const hor=q.kind==='drawer'||q.kind==='lift',ln=hd==='knob'?0:Math.min(.16,(hor?fw:fh)*.45);let hx=0,hy=0;
@@ -162,6 +164,12 @@ export class Viewer{
   else if(hinge==='B'){piv.position.set(x,y-fh/2,zf+ft/2);mesh.position.y=fh/2;this.anim.push({o:piv,k:'rot',ax:'x',max:PI*.45})}
   else{const s=hinge==='R'?1:-1;piv.position.set(x+s*fw/2,y2,zf+ft/2);mesh.position.x=-s*fw/2;piv.children.slice(1).forEach(c=>c.position.x-=s*fw/2);this.anim.push({o:piv,k:'rot',ax:'y',max:s*PI*.58})}
   piv.userData.front=1}
+ kmat(c){this._km=this._km||{};return this._km[c]||(this._km[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.55}))}
+ profile(mesh,fw,fh,ft,mat,fp){if(fw<.12||fh<.09)return;const b=Math.min(.065,fw*.16,fh*.2);
+  const add=(w,h,x,y,d)=>{const o=new THREE.Mesh(rbox(w,h,d,.0015),mat);o.position.set(x,y,ft/2+d/2-.001);o.receiveShadow=true;mesh.add(o)};
+  if(fp==='slat'){const n=Math.max(2,Math.round(fw/.035));for(let i=1;i<n;i++){const o=new THREE.Mesh(new THREE.BoxGeometry(.0035,fh-.012,.002),this.m.gap);o.position.set(-fw/2+i*fw/n,0,ft/2+.0004);mesh.add(o)}return}
+  add(fw,b,0,fh/2-b/2,.006);add(fw,b,0,-fh/2+b/2,.006);add(b,fh-2*b,-fw/2+b/2,0,.006);add(b,fh-2*b,fw/2-b/2,0,.006);
+  if(fp==='classic'){const iw=fw-2*b-.03,ih=fh-2*b-.03;if(iw>.05&&ih>.05){add(iw,ih,0,0,.008);const o=new THREE.Mesh(new THREE.BoxGeometry(iw+.012,ih+.012,.001),this.m.gap);o.position.set(0,0,ft/2+.0002);mesh.add(o)}}}
  corner(it,g,Wd,dd,el,h,pl,A,fm){const m=this.m,c=it.cs||1,t=.016,y0=el+pl,ch=h-pl,D=Wd;// квадрат W×W, спина к -z, вторая стена справа (c=1) по +x
   const ex=c*Wd/2,arm=(x0,x1,z0,z1)=>{const w=Math.abs(x1-x0),d=Math.abs(z1-z0),x=(x0+x1)/2,z=(z0+z1)/2;A(bx(w,t,d),m.body,x,y0+t/2,z);A(bx(w,t,d),m.body,x,y0+ch-t/2,z)};
   const zb=-D/2,dep=dd-.019;
@@ -172,9 +180,13 @@ export class Viewer{
   // двойная складная дверца: одна по фронту, вторая боком
   const p1=new THREE.Group;p1.position.set(ex-c*Wd+c*.002,y,zb+dep+ft/2);g.add(p1);const d1=new THREE.Mesh(rbox(fw,fh,ft),fm);d1.position.x=c*fw/2;d1.castShadow=true;p1.add(d1);
   const p2=new THREE.Group;p2.position.set(ex-c*dep-c*ft/2,y,zb+Wd-.002);g.add(p2);const d2=new THREE.Mesh(rbox(ft,fh,fw),fm);d2.position.z=-fw/2;d2.castShadow=true;p2.add(d2);
-  if(this.v.hd!=='gola'&&this.v.hd!=='push'){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0055,.14,12),m.hand);bar.position.set(c*(fw-.04),isUp(it)?-fh/2+.08:fh/2-.08,ft/2+.02);p1.add(bar)}
+  if(this.v.hd!=='gola'&&this.v.hd!=='push'){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0055,.14,12),m.hand);bar.position.set(c*(fw-.04),isUp(it)?-fh/2+.08:isWr(it)?0:fh/2-.08,ft/2+.02);p1.add(bar)}
   this.anim.push({o:p1,k:'rot',ax:'y',max:-c*PI*.55});this.anim.push({o:p2,k:'rot',ax:'y',max:c*PI*.3});
-  if(isLow(it)){A(bx(Wd*.4,t,Wd*.4),m.inner,ex-c*Wd*.3,y0+ch*.5,zb+Wd*.3)}}
+  if(isLow(it)){A(bx(Wd*.4,t,Wd*.4),m.inner,ex-c*Wd*.3,y0+ch*.5,zb+Wd*.3)}
+  if(isWr(it)){arm(ex-c*Wd,ex,zb,zb+dep);for(const yy of[ch-.32])A(bx(Wd-.02,t,dep-.02),m.body,ex-c*Wd/2,yy,zb+dep/2);A(bx(dep-.02,t,Wd-dep-.02),m.body,ex-c*dep/2,ch-.32,zb+dep+(Wd-dep)/2);
+   const rl=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,Wd-dep-.02,12),m.chrome);rl.rotation.z=PI/2;rl.position.set(ex-c*(dep+(Wd-dep)/2),ch-.38,zb+dep/2);g.add(rl);
+   const cols=[0xd8d2c6,0x5d6a7a,0xa9a096,0x2f3640];for(let k=0;k<Math.floor((Wd-dep)/.1);k++){const cl=new THREE.Mesh(rbox(.012,.9,dep*.8,.006),new THREE.MeshStandardMaterial({color:cols[k%4],roughness:.9}));cl.position.set(ex-c*(dep+.06+k*.1),ch-.86,zb+dep/2);g.add(cl)}
+   for(let yy=.4;yy<ch-.5;yy+=.38)A(bx(dep-.03,t,Wd-dep-.03),m.body,ex-c*dep/2,yy,zb+dep+(Wd-dep)/2)}}
  fridge(g,Wd,dd,h,A){const m=this.m,zf=dd/2;A(rbox(Wd-.01,h-.02,dd-.06,.02),m.steel,0,h/2+.01,-.03);const a=h*.35,t=.05;
   for(const[yy,hh]of[[h-a/2-.01,a-.02],[(h-a)/2,h-a-.03]]){const p=new THREE.Group;p.position.set(Wd/2-.005,yy,zf-t);g.add(p);const d=new THREE.Mesh(rbox(Wd-.012,hh,t,.012),m.steel);d.position.set(-(Wd-.012)/2,0,t/2);d.castShadow=true;p.add(d);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,Math.min(.3,hh*.5),12),m.chrome);hd.position.set(-Wd+.05,0,t+.025);hd.castShadow=true;p.add(hd);this.anim.push({o:p,k:'rot',ax:'y',max:PI*.5})}
   A(bx(Wd-.06,h-.12,.01),m.white,0,h/2,zf-.07)}
@@ -186,14 +198,17 @@ export class Viewer{
  plates(g,Wd,cd,zb,y0,ch,A){const m=this.m,n=ch>.8?3:2;for(let j=0;j<n;j++){const y=y0+ch*(j+.5)/(n+1)+.01;for(let i=0;i<Math.floor((Wd-.06)/.11);i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.012,24),m.ceram);p.rotation.x=PI/2-.15;p.position.set(-Wd/2+.08+i*.11,y+.045,zb+.08);g.add(p)}}}
  decor(g,Wd,cd,zb,y,A,alt){const m=this.m,n=Math.max(1,Math.floor(Wd/.14));for(let i=0;i<n;i++){const x=-Wd/2+(i+.5)*Wd/n;if((i+(alt||0))%2){const j=A(new THREE.CylinderGeometry(.04,.045,.12+((i*7)%3)*.03,20),m.ceram,x,y+.07,zb+cd/2);j.material=m.ceram}else{for(let s=0;s<3;s++)A(bx(.03,.2,.15),[m.black,m.steel,m.ceram][(i+s)%3],x-.04+s*.033,y+.1,zb+cd/2)}}}
  wardrobe(it,g,Wd,D,h,A,fm){const m=this.m,z=size(it,this.std),t=.018,zb=-D/2,dep=D-.06,sec=wsecs(it),n=sec.length,sw=(Wd-2*t)/n;
-  A(bx(t,h,dep),m.body,-Wd/2+t/2,h/2,zb+dep/2);A(bx(t,h,dep),m.body,Wd/2-t/2,h/2,zb+dep/2);A(bx(Wd,t,dep),m.body,0,h-t/2,zb+dep/2);A(bx(Wd,.06,dep),m.body,0,.03,zb+dep/2);A(bx(Wd,h,.004),m.inner,0,h/2,zb+.003);
+  const bi=it.t==='wb',sl=isSlide(it);if(!bi){A(bx(t,h,dep),m.body,-Wd/2+t/2,h/2,zb+dep/2);A(bx(t,h,dep),m.body,Wd/2-t/2,h/2,zb+dep/2);A(bx(Wd,t,dep),m.body,0,h-t/2,zb+dep/2)}A(bx(Wd,.06,dep),m.body,0,.03,zb+dep/2);A(bx(Wd,h,.004),m.inner,0,h/2,zb+.003);
   sec.forEach((q,i)=>{const x0=-Wd/2+t+i*sw,x=x0+sw/2;if(i)A(bx(t,h-.08,dep-.01),m.body,x0,h/2,zb+dep/2);const sh=y=>A(bx(sw-.004,t,dep-.02),m.body,x,y,zb+dep/2-.01);
-   if(q.f==='shelf'){for(let y=.42;y<h-.1;y+=.38)sh(y)}else if(q.f==='rail'||q.f==='mix'){sh(h-.32);const rl=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,sw-.01,12),m.chrome);rl.rotation.z=PI/2;rl.position.set(x,h-.38,zb+dep/2);g.add(rl);
+   if(q.f==='hall'){sh(h-.3);sh(.14);A(bx(sw-.004,.004,.004),m.body,x,.14,zb+dep);A(bx(sw-.02,.045,dep-.04),m.body,x,.45,zb+dep/2);A(rbox(sw-.04,.05,dep-.08,.02),m.fabric,x,.5,zb+dep/2);A(bx(sw-.004,h-.9,.012),fm,x,.5+(h-.9)/2+.05,zb+.01);
+    const nh=Math.max(2,Math.floor(sw/.14));for(let k=0;k<nh;k++){const hx=x-sw/2+(k+.5)*sw/nh,hk=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.07,10),m.hand);hk.rotation.x=PI/2;hk.position.set(hx,1.62,zb+.05);g.add(hk);if(k===0){const ct=new THREE.Mesh(rbox(.26,.85,.07,.03),new THREE.MeshStandardMaterial({color:0x3f4650,roughness:.95}));ct.position.set(hx,1.2,zb+.1);ct.castShadow=true;g.add(ct)}}
+    for(let k=0;k<Math.floor(sw/.16);k++){const sh2=new THREE.Mesh(rbox(.1,.07,.26,.02),new THREE.MeshStandardMaterial({color:[0x2b2d30,0x8a5a3c,0xd8d2c6][k%3],roughness:.6}));sh2.position.set(x-sw/2+.09+k*.16,.05,zb+dep/2+.05);sh2.castShadow=true;g.add(sh2)}}
+   else if(q.f==='shelf'){for(let y=.42;y<h-.1;y+=.38)sh(y)}else if(q.f==='rail'||q.f==='mix'){sh(h-.32);const rl=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,sw-.01,12),m.chrome);rl.rotation.z=PI/2;rl.position.set(x,h-.38,zb+dep/2);g.add(rl);
     const cols=[0xd8d2c6,0x5d6a7a,0xa9a096,0x2f3640,0xc9b8a0,0x8a5a4a];for(let k=0;k<Math.floor(sw/.09);k++){const cl=new THREE.Mesh(rbox(.012,q.f==='mix'?.7:.95,dep*.8,.006),new THREE.MeshStandardMaterial({color:cols[(i*3+k)%cols.length],roughness:.9}));cl.position.set(x-sw/2+.05+k*.09,h-.4-(q.f==='mix'?.35:.475),zb+dep/2);cl.castShadow=true;g.add(cl)}
     if(q.f==='mix')for(let y=.4;y<h-1.2;y+=.36)sh(y)}
    else{for(let j=0;j<3;j++){const dp=new THREE.Group;dp.position.set(x,.1+j*.2+.09,zb+dep);g.add(dp);A(rbox(sw-.01,.18,.018,.002),fm,0,0,.009,dp);this.anim.push({o:dp,k:'pos',ax:'z',base:dp.position.z,max:.35})}for(let y=.78;y<h-.1;y+=.38)sh(y)}});
-  const F=fronts(it,this.std);if(it.t==='wc'){A(bx(Wd,.04,.08),m.alu,0,h-.02,zb+dep+.04);A(bx(Wd,.012,.08),m.alu,0,.006,zb+dep+.04)}
-  for(const q of F)this.front(it,g,{...q,y:it.t==='wc'?q.y+2:q.y,h:it.t==='wc'?q.h-6:q.h},Wd,it.t==='wc'?zb+dep+.04:zb+dep,0,A,fm,dep,zb)}
+  const F=fronts(it,this.std);if(sl){A(bx(Wd,.04,.08),m.alu,0,h-.02,zb+dep+.04);A(bx(Wd,.012,.08),m.alu,0,.006,zb+dep+.04)}
+  for(const q of F)this.front(it,g,{...q,y:sl?q.y+2:q.y,h:sl?q.h-6:q.h},Wd,sl?zb+dep+.04:zb+dep,0,A,fm,dep,zb)}
  // столешницы по рядам: одна плита на ряд, с вырезом под мойку
  tops(add){const r=this.r,v=this.v,std=this.std,m=this.m,y=(std.top-std.tt)*M,tt=std.tt*M,R=runs(r,v,std),has=(w,end)=>R.some(g=>g.wall===w&&(end?g.b>wallLen(r,w)-1:g.a<1));
   const sinks=v.items.filter(o=>o.t==='bsk').map(o=>({o,f:foot(o,std)}));
