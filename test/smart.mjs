@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as D from '../src/data.js';import {ASK,layouts,pickStyle,material} from '../src/smart.js';import {clashes,clashSum,strong,tidyDoors} from '../src/doors.js';
 let doors=0,n=0,bad=0,miss=0,tips=0;const worst=[];
-for(const[w,l]of[[160,300],[200,300],[240,340],[300,300],[360,300],[420,360],[600,450]])for(const win of[null,0,1,2,3])for(const door of[null,[2,'a'],[2,'b'],[3,'m'],[1,'a']])for(const lay of['auto','line','L','U'])for(const a of[{},{up:'high',ov:'tall',fr:'built',ex:['bottle','glass','shelf','drawers','led']},{up:'no',fr:'none',dw:0,ov:'base'}]){
+for(const[w,l]of[[160,300],[200,300],[240,340],[300,300],[360,300],[420,360],[600,450]])for(const win of[null,0,1,2,3])for(const door of[null,[2,'a'],[2,'b'],[3,'m'],[1,'a']])for(const lay of['auto','line','L','U'])for(const a of[{},{up:'high',ov:'tall',fr:'built',ex:['bottle','glass','shelf','drawers','led','mech']},{up:'no',fr:'none',dw:0,ov:'base'}]){
  const p=D.newProject('t'),r=p.rooms[0];r.w=w;r.l=l;const L=i=>D.wallLen(r,i);if(win!=null)r.ops.push({id:'w',wall:win,type:'win',w:120,h:145,sill:92,off:(L(win)-120)/2});if(door&&door[0]!==win)r.ops.push({id:'d',wall:door[0],type:'door',w:80,h:205,sill:0,off:{a:5,b:L(door[0])-85,m:(L(door[0])-80)/2}[door[1]]});
  const q={...ASK,...a,lay},R=layouts(r,q,p.std),b=R.list[0];n++;if(!b){bad++;worst.push([w,l,win,door,lay,'пусто']);continue}
  for(const c of R.list)for(const o of c.items){const f=D.foot(o,p.std);assert(f.x0>-1&&f.y0>-1&&f.x1<w+1&&f.y1<l+1,'в пределах комнаты');assert(Number.isFinite(o.x+o.y+o.w))}

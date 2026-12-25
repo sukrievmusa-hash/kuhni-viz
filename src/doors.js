@@ -10,10 +10,12 @@ const box=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
 export function leaves(o,std){const k=K[o.t],z=size(o,std),W=o.w,D=k.corner?W:z.d,n=N[o.r],u=U[o.r],out=[],at=q=>q.map(([x,y])=>[o.x+u[0]*x+n[0]*y,o.y+u[1]*x+n[1]*y]);
  const swing=(p,c,to,w,y0,y1,max=MAX)=>out.push({y0,y1,st:TURN.filter(a=>a<max).concat(max).map(a=>at(poly(p,[c[0]*Math.cos(a*RAD)+to[0]*Math.sin(a*RAD),c[1]*Math.cos(a*RAD)+to[1]*Math.sin(a*RAD)],w))),swing:1});
  const pull=(x0,x1,d,y0,y1)=>out.push({y0,y1,st:[at(box(x0,D/2,x1,D/2+d))]});
+ if(o.t==='bcr'&&o.m==='car')return out;// дверца уходит внутрь
+ if(k.corner&&o.t==='bcr'&&o.m==='cdr'){const c=o.cs||1,e=c*W/2-c*z.d,b=-W/2+z.d;const q=[[e-c*36,b],[e,b],[e,b+36],[e-c*36,b+36]];out.push({y0:z.el,y1:z.el+z.h,st:[at(q)]});return out}
  if(k.corner){const c=o.cs||1,ex=c*W/2,w=W-z.d,y0=z.el,y1=z.el+z.h;swing([ex-c*W,-W/2+z.d],[c,0],[0,1],w,y0,y1);swing([ex-c*z.d,W/2],[0,-1],[-c,0],w,y0,y1,54);return out}
  if(k.fr==='fridge'){const s=o.hs==='L'?-1:1;swing([s*W/2,D/2],[-s,0],[0,1],W,0,z.h);return out}
  for(const f of fronts(o,std)){const x0=-W/2+f.x,x1=x0+f.w,y0=z.el+f.y,y1=y0+f.h;
-  if(f.kind==='drawer')pull(x0+1,x1-1,DRAW,y0,y1);else if(f.kind==='panel')pull(x0+1,x1-1,Math.min(70,f.h),0,y0+8);else if(f.kind==='oven')pull(x0+1,x1-1,Math.min(48,f.h),y0,y0+8);
+  if(f.kind==='drawer')pull(x0+1,x1-1,f.tb?85:DRAW,y0,y1);else if(f.kind==='panel')pull(x0+1,x1-1,Math.min(70,f.h),0,y0+8);else if(f.kind==='oven')pull(x0+1,x1-1,Math.min(48,f.h),y0,y0+8);
   else if((f.kind==='door'||f.kind==='glass')&&f.hinge!=='T'){const s=f.hinge==='R'?1:-1;swing([s>0?x1:x0,D/2],[-s,0],[0,1],f.w,y0,y1)}}
  return out}
 // насколько контуры зашли друг в друга, см (0 — не касаются)

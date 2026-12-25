@@ -14,12 +14,14 @@ function extras(room,a,std,items){const swap=(o,l)=>{items.splice(items.indexOf(
  const far=()=>items.filter(o=>o.t==='ud').sort((p,q)=>hob?Math.hypot(q.x-hob.x,q.y-hob.y)-Math.hypot(p.x-hob.x,p.y-hob.y):0);
  if(ex.includes('shelf')){const o=far().sort((p,q)=>p.w-q.w)[0];if(o)swap(o,[placeAt(room,o.r,'us',o.w,at(o)[0],std)])}
  if(ex.includes('glass')){const o=far().find(q=>q.w>=40);if(o)swap(o,[placeAt(room,o.r,'ug',o.w,at(o)[0],std)])}
+ // умные механизмы: карусель в угол и складные подъёмники вместо дверец, до двух штук подальше от плиты
+ if(ex.includes('mech')){for(const o of items)if(o.t==='bcr')o.m='car';for(const o of far().filter(q=>q.w===60||q.w===80).slice(0,2))swap(o,[placeAt(room,o.r,'ul',o.w,at(o)[0],std,{m:'hf'})])}
  // высокие навесные: пеналы тянутся до того же верха
  if(a.up==='high'&&std.top+std.ap+92<=room.h-2)for(const o of items){if(isUp(o))o.h=92;else if(K[o.t].lv==='tall')o.h=std.top+std.ap+92}
  return items}
 // чего из заказанного не хватило места поставить
 function missing(a,items){const has=f=>items.some(f),m=[];if(!has(o=>o.t==='bsk'))m.push('мойка');if(!has(isHob))m.push('плита');if(a.fr!=='none'&&!has(o=>o.t==='fr'||o.t==='tfr'))m.push('холодильник');if(a.ov==='tall'&&!has(o=>o.t==='tov'))m.push('духовка на уровне глаз');if(a.dw&&!has(o=>o.t==='bdw'))m.push('посудомойка');
- if(a.ex?.includes('bottle')&&!has(o=>o.t==='bbt'))m.push('бутылочница');if(a.up!=='no'){if(a.ex?.includes('glass')&&!has(o=>o.t==='ug'))m.push('витрина');if(a.ex?.includes('shelf')&&!has(o=>o.t==='us'))m.push('открытые полки')}return m}
+ if(a.ex?.includes('bottle')&&!has(o=>o.t==='bbt'))m.push('бутылочница');if(a.ex?.includes('mech')&&!has(o=>o.m))m.push('умные механизмы');if(a.up!=='no'){if(a.ex?.includes('glass')&&!has(o=>o.t==='ug'))m.push('витрина');if(a.ex?.includes('shelf')&&!has(o=>o.t==='us'))m.push('открытые полки')}return m}
 const under=(room,items,std)=>{const s=items.find(o=>o.t==='bsk');if(!s)return false;const w=room.ops.find(o=>o.type!=='door'&&o.wall===s.r);if(!w)return false;const[a,b]=along(s,room,std);return b>w.off&&a<w.off+w.w};
 function forLay(room,a,lay,std){const out=[],seen=new Set,sides=lay==='line'?['L','R']:['R'];
  for(let wall=0;wall<4;wall++)for(const side of sides){const opt={lay,wall,side:'R',frSide:side,fr:a.fr,ov:a.ov,dw:a.dw,up:a.up!=='no'};

@@ -1,5 +1,5 @@
 // Для цеха: номера модулей, деталировка, раскрой листов и список закупки. Все размеры здесь в миллиметрах.
-import {K,U,N,FAC,FCOL,TOPM,TCOL,apName,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,wsecs,isLow,isUp,isTall,isWr,isSlide,isWood,colorName,facCol} from './data.js';
+import {K,U,N,FAC,FCOL,TOPM,TCOL,apName,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,wsecs,isLow,isUp,isTall,isWr,isSlide,isWood,colorName,facCol,mechs,MECH,canServo} from './data.js';
 export const T=16;// толщина ЛДСП
 export const SHEETS=[[2750,1830],[2800,2070],[2440,1830]];
 export const TRIM=10,KERF=4;// обрезка края листа и ширина пропила
@@ -28,13 +28,15 @@ export function details(room,v,std=STD){const M=mats(v),num=numbers(room,v,std),
    if(v.hw==='blum'){P('Дно ящика',L-24,iw-75,1,[0,0]);P('Задняя стенка ящика',iw-87,84,1,[1,0]);return}
    const h=Math.max(60,Math.min(200,Math.round((hf-60)/10)*10)),bw=iw-26;P('Боковина ящика',L,h,2,[1,0]);P('Перед и зад ящика',bw-2*T,h,2,[1,0]);P('Дно ящика',L-2,bw-2,1,[0,0],M.hdf)};
   const handle=()=>{if(v.hd==='rail'||v.hd==='knob')Hw(HND[v.hd].replace('Рейлинг','Ручка-рейлинг').replace('Кнопка','Ручка-кнопка'),1);else if(v.hd==='push')Hw('Толкатель push',1)};
+  const MN={tcg:'Механизм выкатной колонны',btb:'Механизм выдвижного стола',btv:'ТВ-лифт',utm:'Жалюзи с направляющими',car:'Карусель в угол',cdr:'Угловые ящики, комплект',hf:'Складной подъёмник',hl:'Вертикальный подъёмник'};
+  if(MN[it.t])Hw(MN[it.t],1);if(it.t==='tpk')Hw('Механизм прячущейся двери',2);if(MECH[it.t]&&MN[it.m])Hw(MN[it.m],1);if(it.sv&&canServo(it))Hw('Электропривод',F.filter(f=>(f.kind==='drawer'||f.kind==='lift')&&!f.second&&!f.low).length);if(it.cm&&mechs(it).includes(String(it.cm.n||'').trim().slice(0,60)))Hw(String(it.cm.n).trim().slice(0,60),1);
   const face=(f,m=fm)=>{const w=f.w*10-4,h=f.h*10-4,nm=f.kind==='drawer'?'Фасад ящика':f.kind==='lift'?'Фасад подъёмный':f.kind==='panel'?'Фасад посудомойки':'Дверь';
    P(nm,h,f.second?w-17:w,1,[2,2],f.kind==='glass'?M.glass(facCol(it,v)):m);
-   if(f.kind==='door'||f.kind==='glass')Hw(`Петли (${hwn(v)})`,f.hinge==='T'?2:hinges(f.h,wr));if(f.kind==='lift')Hw(`Подъёмники (${hwn(v)})`,1);if(f.kind!=='panel')handle()};
+   if((f.kind==='door'||f.kind==='glass')&&!f.rot)Hw(`Петли (${hwn(v)})`,f.hinge==='T'?2:hinges(f.h,wr));if(f.kind==='lift'&&!f.m)Hw(`Подъёмники (${hwn(v)})`,1);if(f.kind!=='panel'&&!f.low&&!(f.corner&&f.kind==='drawer'&&f.second))handle()};
   if(k.fr==='filler')P('Планка-добор',H-4,W,1,[2,2],fm);
   else if(it.t==='bdw')F.forEach(f=>face(f));
   else if(k.corner){const L=(n,d,q=1)=>{P(n,W-T,d,q);P(n+' (часть 2)',W-T-d,d,q)};P('Боковина',H,D,2);L('Дно',D);
-   if(up||wr)L('Крышка',D);else L('Планка',100,2);L('Полка',D-20,wr?2:1);Hw('Полкодержатели',wr?16:8);back(W,H,2);if(up)Hw('Навесы',4);else feet(6);if(wr)Hw('Штанга, шт',1);F.forEach(f=>face(f))}
+   if(up||wr)L('Крышка',D);else L('Планка',100,2);if(it.t!=='bcr'||!it.m){L('Полка',D-20,wr?2:1);Hw('Полкодержатели',wr?16:8)}back(W,H,2);if(up)Hw('Навесы',4);else feet(6);if(wr)Hw('Штанга, шт',1);F.forEach(f=>face(f))}
   else if(wr){const sec=wsecs(it),n=sec.length,built=it.t==='wb',walk=k.fr==='walk',sl=isSlide(it),dep=D-(sl?100:0),sw=Math.floor((W-(built?0:2*T)-(n-1)*T)/n),low=k.kid?Math.round(Math.min(70,z.h*.32)*10):60;
    if(built){P('Перегородка',H-10,dep,n-1)}else{P('Боковина',H,D,2);P('Крышка',I,D);P('Дно',I,dep);P('Цоколь',I,low>60?60:low);P('Перегородка',H-92,dep,n-1);if(!walk)back(Math.floor(W/n),H,n)}
    for(const q of sec){if(q.f==='hall'){P('Полка',sw,dep);P('Полка для обуви',sw,dep-20);P('Сиденье банкетки',sw,dep-40);Hw('Крючки',Math.max(2,Math.floor(sw/140)));continue}
@@ -46,9 +48,9 @@ export function details(room,v,std=STD){const M=mats(v),num=numbers(room,v,std),
   else{// обычные нижние, навесные, пеналы
    P('Боковина',H,D,2);P('Дно',I,D,it.t==='uh'?0:1);if(isLow(it))P('Планка',I,100,2);else P('Крышка',I,D);
    if(it.t==='bov')P('Полка под духовку',I,D);else if(it.t==='tov')P('Полка под технику',I,D,3);else if(it.t==='tfr')P('Перегородка',I,D);else if(it.t==='uh')P('Полка',I,D-20);
-   else if(k.fr==='open')P('Полка',I,D,2);else if(!F.some(f=>f.kind==='drawer')&&it.t!=='bsk')shelves(H>1200?4:H>800?2:1,I,D-20);
+   else if(k.fr==='open')P('Полка',I,D,2);else if(it.t==='tpk'){P('Перегородка кармана',H-2*T,D,2);P('Столешница ниши',I-150,D-20);shelves(3,I-150,D-20)}else if(it.t==='btv');else if(it.t==='btb')P('Выдвижная столешница',I-40,700,1,[2,2]);else if(!F.some(f=>f.kind==='drawer')&&it.t!=='bsk')shelves(H>1200?4:H>800?2:1,I,D-20);
    if(!['bsk','bov','tov','tfr','uh'].includes(it.t))back();
-   for(const f of F){if(f.kind==='oven'||f.kind==='open')continue;face(f);if(f.kind==='drawer'){if(it.t==='bbt')Hw('Механизм бутылочницы',1);else box(I,f.h*10)}}
+   for(const f of F){if(f.kind==='oven'||f.kind==='open'||f.kind==='tamb')continue;face(f);if(f.kind==='drawer'&&!f.col&&!f.tb){if(it.t==='bbt')Hw('Механизм бутылочницы',1);else box(I,f.h*10)}}
    if(up)Hw('Навесы',2);else feet(W>=800?6:4)}
   if(it.t==='bsk'){Hw('Мойка с сифоном',1);Hw('Смеситель',1)}
   out.push({id:it.id,no:num.get(it.id),n:k.n,size:`${W}×${Math.round(z.h*10)}×${Math.round(z.d*10)}`,parts,hw})}
