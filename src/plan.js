@@ -1,5 +1,5 @@
 // Чертежи: план сверху и развёртка стены (вид на фасады).
-import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid,isSlide} from './data.js';
+import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid,isSlide,facCol} from './data.js';
 const f=v=>(+v).toFixed(1);
 export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)',gl:'#6f93ad'};
 export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17',gl:'#dcebf5'};
@@ -20,14 +20,14 @@ export function drawPlan(r,v,S,k,T,o={}){const std=o.std||STD;BASE=T.fl;let s=''
   if(op.type==='door'){const L=op.w,hx=a,ex=[a[0]+n[0]*L,a[1]+n[1]*L],A=S(...hx),B=S(...ex),C=S(...b);s+=`<path d="M${A.map(f).join(' ')}L${B.map(f).join(' ')}" stroke="${c}" stroke-width="1.6"/><path d="M${B.map(f).join(' ')}A${f(L*k)} ${f(L*k)} 0 0 ${op.wall%3?1:0} ${C.map(f).join(' ')}" fill="none" stroke="${c}" stroke-dasharray="3 3" opacity=".7"/>`}
   else{const m1=[(a[0]+q[3][0])/2,(a[1]+q[3][1])/2],m2=[(b[0]+q[2][0])/2,(b[1]+q[2][1])/2];s+=`<path d="M${P(...m1)}L${P(...m2)}" stroke="${c}"/>`}}
  // столешница по рядам
- const sel=o.sel||null,fc=v.fcol,tc=v.tcol;
+ const tc=v.tcol;
  const L=v.items.filter(isLow),UP=v.items.filter(isUp),TA=v.items.filter(q=>!isLow(q)&&!isUp(q));
  for(const it of r.obs||[]){const z=foot(it,std),c=o.selItem===it.id?T.acc:T.mu;if(it.t==='pipe'){const p=S(it.x,it.y);s+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(it.w/2*k)}" fill="${T.wall}" stroke="${c}" stroke-width="${o.selItem===it.id?2.4:1}"/>`}else s+=rect(z,`fill="${T.wall}" stroke="${c}" stroke-width="${o.selItem===it.id?2.4:1}"`)}
  const bad=new Set(o.bad||[]);
  const body=(it,lw=1.3)=>{const isSel=o.selItem===it.id,c=isSel?T.acc:bad.has(it.id)?T.rd:T.ln;return{c,sw:isSel?2.4:lw}};
  for(const it of [...TA,...L]){const kk=K[it.t],z=size(it,std),{c,sw}=body(it),n=N[it.r],u=U[it.r];
   const tops=isLow(it)?rects(it,std).map(q=>grow(q,it,kk.corner?4:60-z.d,std)):rects(it,std);
-  const fill=isLow(it)?mixc(tc,o.mini?70:42):it.t==='fr'?mixc('#c9ccd0',55):mixc(fc,isWr(it)?40:55);
+  const fill=isLow(it)?mixc(tc,o.mini?70:42):it.t==='fr'?mixc('#c9ccd0',55):mixc(facCol(it,v),isWr(it)?40:55);
   if(kk.corner&&isLow(it)){const A=tops[0],B=tops[1];s+=rect(A,`fill="${fill}" stroke="none"`)+rect(B,`fill="${fill}" stroke="none"`);s+=cornerPath(it,S,std,60,`fill="none" stroke="${c}" stroke-width="${sw}"`)}
   else for(const q of tops)s+=rect(q,`fill="${fill}" stroke="${c}" stroke-width="${sw}"`);
   // фасадная линия
@@ -42,8 +42,8 @@ export function drawPlan(r,v,S,k,T,o={}){const std=o.std||STD;BASE=T.fl;let s=''
   if(it.t==='bdw')s+=tx('ПММ');if(it.t==='fr')s+=tx('Холод.');if(it.t==='tfr')s+=tx('Холод.');if(it.t==='tov')s+=tx('Духовка');if(it.t==='bbt')s+=tx('Б');if(it.t==='tp')s+=tx('Пенал');
   if(isWr(it)){const A=S(...fp(-fw/2+4,fd/2-6)),B=S(...fp(fw/2-4,fd/2-6)),C=S(...fp(-fw/2+4,fd/2-12)),D=S(...fp(fw/2-4,fd/2-12));if(isSlide(it))s+=`<path d="M${A.map(f).join(' ')}L${B.map(f).join(' ')}M${C.map(f).join(' ')}L${D.map(f).join(' ')}" stroke="${c}" stroke-width="1"/>`;s+=tx(({wc:'Купе',wb:'Купе',ww:'Гардероб',wn:'Прихожая',wk:'Детский',wp:'Пенал',wcr:'Угловой'})[it.t]||'Шкаф',-4)}}
  // навесные пунктиром
- for(const it of UP){const{c,sw}=body(it,1.1),kk=K[it.t];if(kk.corner)s+=cornerPath(it,S,std,32,`fill="${o.mini?'none':mixc(v.fcol2||fc,14,'transparent')}" stroke="${c}" stroke-width="${sw}" stroke-dasharray="5 3"`);
-  else for(const q of rects(it,std))s+=rect(q,`fill="${o.mini?'none':mixc(v.fcol2||fc,14,'transparent')}" stroke="${c}" stroke-width="${sw}" stroke-dasharray="5 3"`);
+ for(const it of UP){const{c,sw}=body(it,1.1),kk=K[it.t];if(kk.corner)s+=cornerPath(it,S,std,32,`fill="${o.mini?'none':mixc(facCol(it,v),14,'transparent')}" stroke="${c}" stroke-width="${sw}" stroke-dasharray="5 3"`);
+  else for(const q of rects(it,std))s+=rect(q,`fill="${o.mini?'none':mixc(facCol(it,v),14,'transparent')}" stroke="${c}" stroke-width="${sw}" stroke-dasharray="5 3"`);
   if((it.t==='uh'||it.t==='hd')&&!o.mini){const q=foot(it,std),a=S(q.x0,q.y0),b=S(q.x1,q.y1);s+=`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}M${f(a[0])} ${f(b[1])}L${f(b[0])} ${f(a[1])}" stroke="${c}" stroke-dasharray="4 3" opacity=".7"/>`}}
  return s}
 const isSel=(o,it)=>o.selItem===it.id;
@@ -72,8 +72,8 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
   if(d[0]*k>2.2){const st=`stroke="${gc}" stroke-opacity="${op}" stroke-width=".8"`;s+=`<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(pw)}" height="${f(ph)}" patternTransform="rotate(${d[3]})"><path d="M0 0H${f(pw)}M0 ${f(ph/2)}H${f(pw)}M0 0V${f(ph/2)}M${f(d[2]?pw/2:0)} ${f(ph/2)}V${f(ph)}" ${st} fill="none"/></pattern></defs>`;
    for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="url(#${id})" stroke="none"`)}}
  for(const op of r.ops.filter(q=>q.wall===wi)){const y0=op.type==='door'?0:op.sill,y1=y0+op.h;s+=R(op.off,y0,op.off+op.w,y1,`fill="${op.type==='door'?T.st:T.gl}" stroke="${T.ln}" stroke-width="1.2"`);if(op.type!=='door'){s+=ln(op.off+op.w/2,y0,op.off+op.w/2,y1,`stroke="${T.ln}"`)+R(op.off-4,y0-3,op.off+op.w+4,y0,`fill="${T.ln}"`)}else s+=ln(op.off+op.w-8,y1/2,op.off+op.w-8,y1/2+10,`stroke="${T.ln}" stroke-width="2"`)}
- const fc=v.fcol,fc2=v.fcol2||v.fcol,bad=new Set(o.bad||[]);
- for(const e of IT){const it=e.it,kk=K[it.t],z=size(it,std),sel=o.selItem===it.id,c=sel?T.acc:bad.has(it.id)?T.rd:T.ln,sw=sel?2.2:1.1,x0=e.a,x1=e.b,col=isUp(it)?fc2:fc;
+ const bad=new Set(o.bad||[]);
+ for(const e of IT){const it=e.it,kk=K[it.t],z=size(it,std),sel=o.selItem===it.id,c=sel?T.acc:bad.has(it.id)?T.rd:T.ln,sw=sel?2.2:1.1,x0=e.a,x1=e.b,col=facCol(it,v);
   if(it.t==='fr'){s+=R(x0+.5,0,x1-.5,z.h,`fill="${mixc('#c9ccd0',70)}" stroke="${c}" stroke-width="${sw}" rx="${f(3*k)}"`)+ln(x0+.5,z.h*.66,x1-.5,z.h*.66,`stroke="${c}"`)+ln(x0+5,z.h*.66+6,x0+5,z.h*.66+40,`stroke="${c}" stroke-width="2.4"`)+ln(x0+5,z.h*.66-6,x0+5,z.h*.66-46,`stroke="${c}" stroke-width="2.4"`);continue}
   if(it.t==='hd'){s+=`<path d="M${P(x0,z.el)}L${P(x1,z.el)}L${P(x1-8,z.el+14)}L${P((x0+x1)/2+12,z.el+20)}L${P((x0+x1)/2+12,H)}L${P((x0+x1)/2-12,H)}L${P((x0+x1)/2-12,z.el+20)}L${P(x0+8,z.el+14)}Z" fill="${mixc('#b9bec4',60)}" stroke="${c}" stroke-width="${sw}"/>`;continue}
   // корпус
@@ -116,6 +116,27 @@ function wrInside(it,x0,x1,z,P,R,ln,c,col){let s='';const sec=wsecs(it),n=sec.le
   s+=`<text x="${P((a+b)/2,z.h/2).split(' ')[0]}" y="${P((a+b)/2,z.h/2).split(' ')[1]}" text-anchor="middle" font-size="10" fill="${c}" opacity=".7">${({shelf:'полки',rail:'штанга',drawers:'ящики',mix:'штанга+полки',hall:'крючки, банкетка'})[q.f]}</text>`});return s}
 export function elevSVG(r,v,wi,w,h,T=LIGHT,std=STD,mini){const L=wallLen(r,wi),z=fitView({x0:-20,y0:0,x1:L+20,y1:r.h},w,h,mini?[8,8,8,8]:[24,24,36,24]),S=(x,y)=>[x*z.k+z.ox,(r.h-y)*z.k+z.oy];const{s}=drawElev(r,v,wi,S,z.k,T,{std,mini});
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Manrope,Arial,sans-serif">${T.bg!=='none'?`<rect width="${w}" height="${h}" fill="${T.bg}"/>`:''}${s}</svg>`}
+// ---------- чертежи для цеха: номера модулей и цепочки размеров в мм
+const mm=v=>String(Math.round(v*10)),badge=(x,y,n)=>`<circle cx="${f(x)}" cy="${f(y)}" r="13" fill="#fff" stroke="#a9521c" stroke-width="1.6"/><text x="${f(x)}" y="${f(y+4.5)}" text-anchor="middle" font-size="13" font-weight="700" fill="#241d17">${n}</text>`;
+const wrapSVG=(w,h,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Manrope,Arial,sans-serif"><rect width="${w}" height="${h}" fill="#fff"/>${s}</svg>`;
+export function techPlan(r,v,w,h,std,nums){const z=fitView({x0:-12,y0:-12,x1:r.w+12,y1:r.l+12},w,h,[56,80,56,80]),S=(x,y)=>[x*z.k+z.ox,y*z.k+z.oy],T=LIGHT;let s=drawPlan(r,v,S,z.k,T,{std});
+ const lab=(x,y,t)=>s+=label(x,y,t,{c:T.txt,bg:'#fff',fs:14});lab(S(r.w/2,0)[0],S(0,0)[1]-30,`1: ${mm(r.w)}`);lab(S(r.w,0)[0]+44,S(0,r.l/2)[1],`2: ${mm(r.l)}`);lab(S(r.w/2,0)[0],S(0,r.l)[1]+30,`3: ${mm(r.w)}`);lab(S(0,0)[0]-44,S(0,r.l/2)[1],`4: ${mm(r.l)}`);
+ for(const it of v.items){const n=nums.get(it.id);if(!n)continue;const q=foot(it,std),kk=K[it.t],nn=N[it.r],z2=size(it,std),d=kk.corner?0:isUp(it)?-z2.d/2+8:z2.d/2-12,p=S((q.x0+q.x1)/2+nn[0]*d,(q.y0+q.y1)/2+nn[1]*d);
+  // у угловых номер ставим в сам угол: навесной ближе к стене
+  if(kk.corner){const u=U[it.r],c=it.cs||1,W=it.w/2,off=isUp(it)?14:42,e=S((q.x0+q.x1)/2-nn[0]*(W-off)+u[0]*c*(W-off),(q.y0+q.y1)/2-nn[1]*(W-off)+u[1]*c*(W-off));s+=badge(...e,n)}else s+=badge(...p,n)}
+ return wrapSVG(w,h,s)}
+export function techElev(r,v,wi,w,h,std,nums){const L=wallLen(r,wi),IT=wallItems(r,v,wi,std),rows=[['низ',IT.filter(e=>!isUp(e.it))],['верх',IT.filter(e=>isUp(e.it))]].filter(q=>q[1].length),T=LIGHT;
+ const top=44+rows.length*28,z=fitView({x0:0,y0:0,x1:L,y1:r.h},w,h,[top+16,40,26,130]),S=(x,y)=>[x*z.k+z.ox,(r.h-y)*z.k+z.oy];let s=drawElev(r,v,wi,S,z.k,T,{std}).s;
+ const ln=d=>s+=`<path d="${d}" stroke="${T.ln}" stroke-width=".9" fill="none"/>`,tx=(x,y,t,a='middle',fs=12)=>s+=`<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" font-size="${fs}" fill="${T.txt}">${t}</text>`;
+ // по горизонтали: общая, верх, низ, вместе с пустыми промежутками
+ const chain=(y,pts,name)=>{const xs=[...new Set([0,L,...pts].map(q=>Math.round(q*10)/10))].sort((a,b)=>a-b).filter((q,i,a)=>!i||q-a[i-1]>.4),a=S(0,0)[0],b=S(L,0)[0];ln(`M${f(a)} ${y}H${f(b)}`);tx(a-10,y+4,name,'end',11);xs.forEach((q,i)=>{const x=S(q,0)[0];ln(`M${f(x-4)} ${y+4}L${f(x+4)} ${y-4}`);if(i){const p=S(xs[i-1],0)[0],t=mm(q-xs[i-1]);if(x-p>t.length*5)tx((x+p)/2,y-5,t,'middle',x-p>t.length*7+4?12:9)}})};
+ chain(34,[],`стена ${wi+1}`);[...rows].reverse().forEach(([n,l],i)=>chain(62+i*28,l.flatMap(e=>[e.a,e.b]),n));
+ // по вертикали: цоколь, корпус, столешница, фартук, навесные
+ const ys=new Set([0,r.h]);if(IT.some(e=>isLow(e.it)))[plinth(std),std.top-std.tt,std.top].forEach(q=>ys.add(q));for(const e of IT)if(!isLow(e.it)){const q=size(e.it,std);if(q.el)ys.add(q.el);ys.add(q.el+q.h)}
+ const yl=[...ys].sort((a,b)=>a-b).filter((q,i,a)=>!i||q-a[i-1]>.4),x=S(0,0)[0]-34;ln(`M${f(x)} ${f(S(0,0)[1])}V${f(S(0,r.h)[1])}`);yl.forEach((q,i)=>{const y=S(0,q)[1];ln(`M${f(x-4)} ${f(y+4)}L${f(x+4)} ${f(y-4)}`);if(i)tx(x-9,(y+S(0,yl[i-1])[1])/2+4,mm(q-yl[i-1]),'end',11)});
+ {const y0=S(0,0)[1],y1=S(0,r.h)[1],m=(y0+y1)/2,X=x-52;ln(`M${f(X)} ${f(y0)}V${f(y1)}M${f(X-5)} ${f(y0)}h10M${f(X-5)} ${f(y1)}h10`);s+=`<text transform="translate(${f(X-7)} ${f(m)}) rotate(-90)" text-anchor="middle" font-size="12" fill="${T.txt}">${mm(r.h)}</text>`}
+ for(const e of IT){const n=nums.get(e.it.id),q=size(e.it,std);if(n)s+=badge(S((e.a+e.b)/2,0)[0],S(0,q.el+q.h*(isUp(e.it)?.5:isLow(e.it)?.42:.5))[1],n)}
+ return wrapSVG(w,h,s)}
 // значок модуля для каталога
 export function icon(t){const k=K[t],st='var(--tx)',fl='color-mix(in srgb,var(--bl) 26%,transparent)';let s='';
  const R=(x,y,w,h,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="${fl}" stroke="${st}" stroke-width="1.2" ${a}/>`,L=(a)=>`<path d="${a}" stroke="${st}" stroke-width="1.1" fill="none"/>`;
