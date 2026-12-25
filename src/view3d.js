@@ -5,7 +5,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR} from './data.js';
+import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR,facCol} from './data.js';
 const M=.01,PI=Math.PI;
 // ---------- текстуры, нарисованные в коде
 let TX=null;
@@ -100,7 +100,8 @@ export class Viewer{
   const tk=TCOL.find(q=>q[1]===v.tcol)?.[2]||'solid',top=new THREE.MeshPhysicalMaterial({color:new THREE.Color(tk==='marble'||tk==='dmarble'?'#ffffff':v.tcol),roughness:v.top==='ldsp'?.55:tk==='concrete'?.6:.22,clearcoat:v.top==='ldsp'?0:.35,clearcoatRoughness:.2,envMapIntensity:.8});
   if(tk!=='solid'){top.map=tex(T[tk==='wood'?'wood':tk],1,1);top.map.userData.own=1;if(tk==='wood')top.map.rotation=PI/2}
   const ap=v.ap==='stone'?top:v.ap==='glass'?P({color:new THREE.Color(v.acol),roughness:.04,clearcoat:1,envMapIntensity:1.2}):v.ap==='tile'?P({color:0xffffff,map:tex(tileTex(v.apt||'subway',...APT[v.apt||'subway'].slice(1),v.acol,v.gr||'#ece9e3'),1,1),roughness:v.apt==='zel'?.08:.22,clearcoat:v.apt==='zel'?1:.6,envMapIntensity:1}):S({color:new THREE.Color(v.acol),roughness:.5});if(ap.map)ap.map.userData.own=1;
-  return{fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
+  const own={};// свои цвета модулей, материал один на цвет
+  return{own:c=>own[c]??=fac(c),fac:fac(v.fcol),fac2:fac(v.fcol2||v.fcol),body:S({color:new THREE.Color(v.body),roughness:.6}),edge:S({color:new THREE.Color(v.body).multiplyScalar(.92),roughness:.6}),top,ap,
    steel:S({color:0xc9cdd1,metalness:.75,roughness:.3}),chrome:S({color:0xe8eaec,metalness:1,roughness:.08}),dark:P({color:0x0d0d0e,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.2}),alu:S({color:0xa6abb0,metalness:1,roughness:.35}),
    hand:S(v.hc==='black'?{color:0x1d1e20,metalness:.5,roughness:.45}:v.hc==='brass'?{color:0xb8925a,metalness:1,roughness:.28}:{color:0x9ea3a8,metalness:1,roughness:.3}),fabric:S({color:0x8d8578,roughness:.95}),gap:S({color:0x2c2b29,roughness:.9}),black:S({color:0x232426,roughness:.45}),inner:S({color:0xf0eee9,roughness:.7}),glass:P({color:0xdfeff5,roughness:.03,transparent:true,opacity:.28,envMapIntensity:1.4,depthWrite:false}),
    mirror:S({color:0xeef3f6,metalness:1,roughness:.02,envMapIntensity:1.3}),wall:S({color:new THREE.Color(v.wcol||'#f1eee8').multiplyScalar(eve?.99:1),roughness:.92}),ceil:S({color:0xfbfaf7,roughness:.95}),
@@ -139,7 +140,7 @@ export class Viewer{
      Q(x0-.05,x1+.05,y0-.025,y0,-.06,D,m.white)}}}}
  // ---------- модуль
  item(it,add){const k=K[it.t];if(k.lv==='obs')return;const std=this.std,m=this.m,z=size(it,std),f=foot(it,std),g=new THREE.Group;g.position.set((f.x0+f.x1)/2*M,0,(f.y0+f.y1)/2*M);g.rotation.y=-it.r*PI/2;g.userData.id=it.id;this.W.add(g);
-  const Wd=it.w*M,D=(k.corner?it.w:z.d)*M,dd=z.d*M,el=z.el*M,h=z.h*M,pl=(isLow(it)||isTall(it))&&it.t!=='fr'?plinth(std)*M:0,t=.016,up=isUp(it),fm=up?m.fac2:m.fac;
+  const Wd=it.w*M,D=(k.corner?it.w:z.d)*M,dd=z.d*M,el=z.el*M,h=z.h*M,pl=(isLow(it)||isTall(it))&&it.t!=='fr'?plinth(std)*M:0,t=.016,up=isUp(it),cu=facCol(it,this.v),fm=it.fc&&cu===it.fc?m.own(cu):up?m.fac2:m.fac;
   const A=(geo,mat,x,y,zz,par=g,sh=true)=>add(geo,mat,x,y,zz,par,sh);
   if(it.t==='fr')return this.fridge(g,Wd,dd,h,A);
   if(it.t==='hd')return this.dome(g,Wd,dd,el,A);

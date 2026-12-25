@@ -95,6 +95,8 @@ export const HW={eco:'Эконом',soft:'С доводчиками',blum:'Blum'
 export const WFILL={ldsp:'ЛДСП',mirror:'Зеркало',glass:'Стекло лакобель'};
 export const WSEC={shelf:'Полки',rail:'Штанга',drawers:'Ящики',mix:'Штанга и полки'};
 export const colorName=(l,c)=>(l.find(q=>q[1]===c)||['Свой цвет'])[0];
+// цвет фасада модуля: свой или общий для верха и низа
+export const facCol=(o,v)=>/^#[0-9a-f]{6}$/i.test(o.fc||'')?o.fc:isUp(o)?v.fcol2||v.fcol:v.fcol;
 export const isWood=c=>!!FCOL.find(q=>q[1]===c&&q[2]==='wood');
 // ---------- цены (демо, ₸)
 export const PRICES={
