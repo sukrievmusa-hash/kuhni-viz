@@ -1,5 +1,5 @@
 // Чертежи: план сверху и развёртка стены (вид на фасады).
-import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid,isSlide,facCol} from './data.js';
+import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid,isSlide,facCol,apCol} from './data.js';
 const f=v=>(+v).toFixed(1);
 export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)',gl:'#6f93ad'};
 export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17',gl:'#dcebf5'};
@@ -67,8 +67,8 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
  s+=R(0,0,L,H,`fill="${o.mini?T.fl:mixc(T.tx,4)}" stroke="${T.ln}" stroke-width="1.6"`);
  const IT=wallItems(r,v,wi,std);
  // фартук
- for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="${mixc(v.acol,v.ap==='stone'?0:45)}" ${v.ap==='stone'?`style="fill:${mixc(v.tcol,45)}"`:''} stroke="none"`);
- if(v.ap==='tile'&&!o.mini){const t=v.apt||'subway',d={subway:[15,7.5,1,0],subv:[15,7.5,1,90],sq:[10,10,0,0],mos:[2.5,2.5,0,0],zel:[10,10,0,0],big:[60,120,0,0],herr:[15,5,1,45],hex:[8.66,7.5,1,0]}[t],pw=d[0]*k,ph=d[1]*k*2,id='ap'+wi+t,gc=(v.gr||'#ece9e3')==='#2f3033'?'#2f3033':'#ffffff',op=(v.gr||'#ece9e3')==='#ece9e3'?.7:.6;
+ if(v.ap!=='none')for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="${mixc(apCol(v),45)}" stroke="none"`);
+ if(v.ap==='tile'&&!o.mini){const t=v.apt||'subway',d={subway:[15,7.5,1,0],subv:[15,7.5,1,90],sq:[10,10,0,0],mos:[2.5,2.5,0,0],zel:[10,10,0,0],big:[60,120,0,0],herr:[15,5,1,45],hex:[8.66,7.5,1,0],brick:[25,7,1,0],kit:[2.5,15,0,0]}[t],pw=d[0]*k,ph=d[1]*k*2,id='ap'+wi+t,gc=(v.gr||'#ece9e3')==='#2f3033'?'#2f3033':'#ffffff',op=(v.gr||'#ece9e3')==='#ece9e3'?.7:.6;
   if(d[0]*k>2.2){const st=`stroke="${gc}" stroke-opacity="${op}" stroke-width=".8"`;s+=`<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(pw)}" height="${f(ph)}" patternTransform="rotate(${d[3]})"><path d="M0 0H${f(pw)}M0 ${f(ph/2)}H${f(pw)}M0 0V${f(ph/2)}M${f(d[2]?pw/2:0)} ${f(ph/2)}V${f(ph)}" ${st} fill="none"/></pattern></defs>`;
    for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="url(#${id})" stroke="none"`)}}
  for(const op of r.ops.filter(q=>q.wall===wi)){const y0=op.type==='door'?0:op.sill,y1=y0+op.h;s+=R(op.off,y0,op.off+op.w,y1,`fill="${op.type==='door'?T.st:T.gl}" stroke="${T.ln}" stroke-width="1.2"`);if(op.type!=='door'){s+=ln(op.off+op.w/2,y0,op.off+op.w/2,y1,`stroke="${T.ln}"`)+R(op.off-4,y0-3,op.off+op.w+4,y0,`fill="${T.ln}"`)}else s+=ln(op.off+op.w-8,y1/2,op.off+op.w-8,y1/2+10,`stroke="${T.ln}" stroke-width="2"`)}
