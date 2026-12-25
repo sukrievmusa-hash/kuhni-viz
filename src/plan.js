@@ -1,8 +1,8 @@
 // Чертежи: план сверху и развёртка стены (вид на фасады).
 import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid} from './data.js';
 const f=v=>(+v).toFixed(1);
-export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)'};
-export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17'};
+export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)',gl:'#6f93ad'};
+export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17',gl:'#dcebf5'};
 export function label(x,y,s,o={}){const fs=o.fs||11,w=String(s).length*fs*.6+12,h=fs+8;
  return`<g ${o.at||''} ${o.at?'style="cursor:pointer"':''}>${o.at?`<rect x="${f(x-w/2-8)}" y="${f(y-h/2-9)}" width="${f(w+16)}" height="${h+18}" fill="transparent"/>`:''}<rect x="${f(x-w/2)}" y="${f(y-h/2)}" width="${f(w)}" height="${h}" rx="${h/2}" fill="${o.bg||'none'}"/><text x="${f(x)}" y="${f(y+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${o.c||'var(--on)'}">${s}</text></g>`}
 export function fitView(b,w,h,pad=[46,46,46,46]){const bw=Math.max(1,b.x1-b.x0),bh=Math.max(1,b.y1-b.y0),k=Math.min((w-pad[1]-pad[3])/bw,(h-pad[0]-pad[2])/bh);return{k,ox:pad[3]+(w-pad[1]-pad[3]-bw*k)/2-b.x0*k,oy:pad[0]+(h-pad[0]-pad[2]-bh*k)/2-b.y0*k}}
@@ -68,7 +68,7 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
  const IT=wallItems(r,v,wi,std);
  // фартук
  for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="${mixc(v.acol,v.ap==='stone'?0:45)}" ${v.ap==='stone'?`style="fill:${mixc(v.tcol,45)}"`:''} stroke="none"`);
- for(const op of r.ops.filter(q=>q.wall===wi)){const y0=op.type==='door'?0:op.sill,y1=y0+op.h;s+=R(op.off,y0,op.off+op.w,y1,`fill="${op.type==='door'?T.st:T.win}" stroke="${T.ln}" stroke-width="1.2"`);if(op.type!=='door'){s+=ln(op.off+op.w/2,y0,op.off+op.w/2,y1,`stroke="${T.ln}"`)+R(op.off-4,y0-3,op.off+op.w+4,y0,`fill="${T.ln}"`)}else s+=ln(op.off+op.w-8,y1/2,op.off+op.w-8,y1/2+10,`stroke="${T.ln}" stroke-width="2"`)}
+ for(const op of r.ops.filter(q=>q.wall===wi)){const y0=op.type==='door'?0:op.sill,y1=y0+op.h;s+=R(op.off,y0,op.off+op.w,y1,`fill="${op.type==='door'?T.st:T.gl}" stroke="${T.ln}" stroke-width="1.2"`);if(op.type!=='door'){s+=ln(op.off+op.w/2,y0,op.off+op.w/2,y1,`stroke="${T.ln}"`)+R(op.off-4,y0-3,op.off+op.w+4,y0,`fill="${T.ln}"`)}else s+=ln(op.off+op.w-8,y1/2,op.off+op.w-8,y1/2+10,`stroke="${T.ln}" stroke-width="2"`)}
  const fc=v.fcol,fc2=v.fcol2||v.fcol,bad=new Set(o.bad||[]);
  for(const e of IT){const it=e.it,kk=K[it.t],z=size(it,std),sel=o.selItem===it.id,c=sel?T.acc:bad.has(it.id)?T.rd:T.ln,sw=sel?2.2:1.1,x0=e.a,x1=e.b,col=isUp(it)?fc2:fc;
   if(it.t==='fr'){s+=R(x0+.5,0,x1-.5,z.h,`fill="${mixc('#c9ccd0',70)}" stroke="${c}" stroke-width="${sw}" rx="${f(3*k)}"`)+ln(x0+.5,z.h*.66,x1-.5,z.h*.66,`stroke="${c}"`)+ln(x0+5,z.h*.66+6,x0+5,z.h*.66+40,`stroke="${c}" stroke-width="2.4"`)+ln(x0+5,z.h*.66-6,x0+5,z.h*.66-46,`stroke="${c}" stroke-width="2.4"`);continue}
