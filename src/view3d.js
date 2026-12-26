@@ -6,7 +6,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR,facCol} from './data.js';
+import {isles,K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR,facCol} from './data.js';
 const M=.01,PI=Math.PI;
 // ---------- текстуры, нарисованные в коде
 let TX=null;
@@ -102,8 +102,11 @@ export class Viewer{
   else if(name==='front'){const wi=wall??this.mainWall(),Lw=wallLen(r,wi)*M,st=wallStart(r,wi),u=U[wi],n=N[wi],c=[st[0]*M+u[0]*Lw/2,st[1]*M+u[1]*Lw/2],fov=this.cam.fov*PI/180,hf=2*Math.atan(Math.tan(fov/2)*this.cam.aspect),d=Math.max((Lw*.55)/Math.tan(hf/2),(H*.55)/Math.tan(fov/2));
    this.cam.position.set(c[0]+n[0]*d,1.35,c[1]+n[1]*d);T.set(c[0],1.25,c[1])}
   else{// с уровня глаз: от противоположной стороны на кухню, чуть сбоку
-   const n=F.n,c=[F.c[0]*M,F.c[1]*M],span=Math.max(F.b.x1-F.b.x0,F.b.y1-F.b.y0)*M,fov=this.cam.fov*PI/180,hf=2*Math.atan(Math.tan(fov/2)*this.cam.aspect),dist=Math.max(2,Math.min(6,span*.55/Math.tan(hf/2)+.3)),s=[n[1],-n[0]];let x=c[0]+n[0]*dist+s[0]*span*.16,z=c[1]+n[1]*dist+s[1]*span*.16;
-   x=cl(x,-1.2,W+1.2);z=cl(z,-1.2,L+1.2);this.cam.position.set(x,1.62,z);T.set(c[0]-n[0]*.15,1.22,c[1]-n[1]*.15)}
+   const n=F.n,c=[F.c[0]*M,F.c[1]*M],span=Math.max(F.b.x1-F.b.x0,F.b.y1-F.b.y0)*M,fov=this.cam.fov*PI/180,hf=2*Math.atan(Math.tan(fov/2)*this.cam.aspect),dist=Math.max(2,Math.min(6,span*.55/Math.tan(hf/2)+.3)),s=[n[1],-n[0]];
+   // встаём там, где холодильник и пеналы не закрывают кухню
+   const T1=this.v.items.filter(o=>isTall(o)||isWr(o)).map(o=>foot(o,this.std)),pts=[-.4,-.2,0,.2,.4].map(q=>[c[0]+s[0]*span*q,c[1]+s[1]*span*q]);let x=0,z=0,bs=1e9;
+   for(const[i,q]of[.16,-.16,0,.32,-.32].entries())for(const[j,e]of[1,.8].entries()){const X=cl(c[0]+n[0]*dist*e+s[0]*span*q,-1.2,W+1.2),Z=cl(c[1]+n[1]*dist*e+s[1]*span*q,-1.2,L+1.2);let sc=i*.1+j*.15;for(const p of pts)for(let k=0;k<17;k++){const a=(X+(p[0]-X)*k/20)/M,b=(Z+(p[1]-Z)*k/20)/M;if(T1.some(f=>a>f.x0-12&&a<f.x1+12&&b>f.y0-12&&b<f.y1+12)){sc+=k<6?1.5:.5;break}}if(sc<bs-1e-9){bs=sc;x=X;z=Z}}
+   this.cam.position.set(x,1.62,z);T.set(c[0]-n[0]*.15,1.22,c[1]-n[1]*.15)}
   this.C.update();this.draw()}
  mainWall(){const s=[0,0,0,0];for(const o of this.v.items){const w=backWall(o,this.r,this.std);if(w!=null)s[w]+=o.w}let b=0;for(let i=1;i<4;i++)if(s[i]>s[b])b=i;return b}
  snap(w,h,view='eye'){const s=[this.w,this.h,this.dpr],v=this.view;this.w=0;this.size(w,h,1);this.preset(view);if(this.q){cancelAnimationFrame(this.q);this.q=0}this.R.shadowMap.needsUpdate=true;this.now();const u=this.el.toDataURL('image/jpeg',.9);this.w=0;if(s[0])this.size(...s);this.view=v;return u}
@@ -312,7 +315,7 @@ export class Viewer{
    // фартук до навесных
    const La=(b-g.a)*M,am=m.ap===m.top?m.top.clone():m.ap.clone();if(am.map){am.map=am.map.clone();am.map.needsUpdate=true;am.map.userData.own=1}const ap=new THREE.Mesh(new THREE.PlaneGeometry(La,std.ap*M),am);const mid=st[0]*M+u[0]*(g.a+b)/2*M,midz=st[1]*M+u[1]*(g.a+b)/2*M;ap.position.set(mid+n[0]*.003,(std.top+std.ap/2)*M,midz+n[1]*.003);ap.rotation.y=-g.wall*PI/2;ap.receiveShadow=true;ap.userData.part='ap';if(am.map){const q=v.ap==='tile'?APT[v.apt||'subway']:[0,160,160],rx=La/(q[1]/100),ry=std.ap*M/(q[2]/100);am.map.repeat.set(...(am.map.rotation?[ry,rx]:[rx,ry]))}this.W.add(ap);this.walls[g.wall].ms.push(ap)}
   // островные нижние без стены: своя столешница
-  for(const o of v.items.filter(o=>isLow(o)&&backWall(o,r,std)==null&&!K[o.t].corner)){const f=foot(o,std),w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M).userData.part='top'}}
+  for(const f of isles(r,v,std).flatMap(q=>q.full?[q]:q.items.map(o=>foot(o,std)))){const w=(f.x1-f.x0+4)*M,d=(f.y1-f.y0+4)*M;add(rbox(w,tt,d,.003),m.top,(f.x0+f.x1)/2*M,y+tt/2,(f.y0+f.y1)/2*M).userData.part='top'}}
  // ---------- свет
  lights(){const r=this.r,v=this.v,eve=this.mode==='eve',W=this.W,H=r.h*M,c=[r.w/2*M,r.l/2*M],std=this.std;
   this.S.environmentIntensity=eve?.14:.55;
@@ -338,6 +341,13 @@ export class Viewer{
     else{const ra=new THREE.RectAreaLight(0xfff0dc,6,len,.05);ra.position.set(px,q.el-.01,pz);ra.lookAt(px,0,pz);W.add(ra)}}}
   if(eve){const tone=new THREE.PointLight(0xffe2c0,.35,0,2);tone.position.set(c[0],1.2,c[1]);W.add(tone)}}
  highlight(){for(const o of this.W.children.filter(o=>o.userData.selbox))o.removeFromParent();const ids=[].concat(this.selId||[]);for(const id of ids){let g=null;this.W.traverse(o=>{if(o.userData.id===id&&!g)g=o});if(g)this.box(g)}}
+ // деталь с бирки: её шкаф яркий, остальные бледные, сама деталь зелёная и видна сквозь дверцы
+ mark(it,b){const g=this.W.children.find(o=>o.isGroup&&o.userData.id===it.id);if(!g)return;const G=op=>new THREE.MeshStandardMaterial({color:0x9c948a,transparent:true,opacity:op,depthWrite:false}),near=G(.42),far=G(.1),wl=backWall(it,this.r,this.std);
+  // соседи по стене видны, всё остальное почти прозрачное, чтобы не закрывало деталь
+  this.W.traverse(o=>{if(!o.isMesh)return;let p=o;while(p&&!p.userData.id)p=p.parent;if(p?p.userData.id!==it.id:o.userData.part==='top'||o.userData.part==='ap'){const q=p&&this.v.items.find(x=>x.id===p.userData.id);o.material=q&&backWall(q,this.r,this.std)===wl?near:far;o.castShadow=false}});
+  const z=size(it,this.std),q=b||{x:0,y:z.el+z.h/2,z:0,w:it.w,h:z.h,d:K[it.t].corner?it.w:z.d},geo=new THREE.BoxGeometry(Math.max(1.6,q.w)*M,Math.max(1.6,q.h)*M,Math.max(1.6,q.d)*M),m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x19b35a,transparent:true,opacity:b?.6:.22,depthTest:false,depthWrite:false})),l=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x0c7a3a,depthTest:false,transparent:true}));
+  for(const o of[m,l]){o.position.set(q.x*M,q.y*M,q.z*M);o.renderOrder=o===m?8:9;o.userData.selbox=1;g.add(o)}
+  const n=N[it.r],u=U[it.r],c=[it.x*M,it.y*M],R=2.9+it.w*M*.5;this.cam.position.set(c[0]+n[0]*R+u[0]*R*.42,(z.el+z.h*.6)*M+.75,c[1]+n[1]*R+u[1]*R*.42);this.C.target.set(c[0],(z.el+z.h/2)*M,c[1]);this.C.update();this.R.shadowMap.needsUpdate=true;this.draw()}
  box(g){const b=new THREE.Box3().setFromObject(g),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.x+.02,s.y+.02,s.z+.02)),new THREE.LineBasicMaterial({color:0xeda041,depthTest:false,transparent:true,opacity:.95}));l.position.copy(c);l.renderOrder=9;l.userData.selbox=1;this.W.add(l)}
  select(id){this.selId=id;this.highlight();this.draw()}

@@ -167,3 +167,8 @@ a.b{text-decoration:none}
 /* одна поверхность: ленты вместо сеток, чтобы цвет был виден сразу */
 .only1 .pc .wrap:not(.sw),.only1 .tl{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.only1 .pc .wrap::-webkit-scrollbar,.only1 .tl::-webkit-scrollbar{display:none}.only1 .pc .pill{flex:none;white-space:nowrap}.only1 .tl button{flex:none;width:80px}
 .only1 .sw{gap:7px}.only1 .sw button,.only1 .own{width:36px;height:36px}
+
+/* бирки и деталь с бирки */
+.lbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.lbs button{padding:0;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff}.lbs img{display:block;width:100%}
+.pv{display:flex;flex-direction:column;flex:1;min-height:0;height:100%}.pub-pv,#app>.pv{height:100dvh}.pvh{display:flex;align-items:center;gap:14px;padding:14px 18px}.pvn{font-size:40px;font-weight:800;line-height:1}.pvh b{display:block;font-size:18px}.pvh div span{font-size:17px}.pv3{flex:1;min-height:0;position:relative;overflow:hidden}.pv3 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.pvf{padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px}.pvf p{margin:0;color:var(--mu)}.pvf p b{color:var(--tx)}
+.qd .b{padding-left:6px;padding-right:6px;white-space:nowrap}.b.hot{border-color:var(--bl);color:var(--lk);background:var(--nt)}

@@ -230,6 +230,10 @@ export function checks(room,v,std){const L=[],items=v.items,obs=room.obs||[],z=o
 // непрерывные ряды нижних модулей вдоль стен (для столешницы)
 export function runs(room,v,std){const out=[];for(let w=0;w<4;w++){const L=v.items.filter(o=>(isLow(o))&&(backWall(o,room,std)===w||(K[o.t].corner&&((o.r===w)||((o.r+(o.cs||1)+4)%4===w))))).map(o=>{const f=foot(o,std),st=wallStart(room,w),u=U[w],a=(f.x0-st[0])*u[0]+(f.y0-st[1])*u[1],b=(f.x1-st[0])*u[0]+(f.y1-st[1])*u[1];return[Math.min(a,b),Math.max(a,b)]}).sort((a,b)=>a[0]-b[0]);
   let c=null;for(const s of L){if(c&&s[0]<=c[1]+1)c[1]=Math.max(c[1],s[1]);else{c&&out.push({wall:w,a:c[0],b:c[1],len:c[1]-c[0]});c=[...s]}}c&&out.push({wall:w,a:c[0],b:c[1],len:c[1]-c[0]})}return out}
+// острова: нижние шкафы без стены, которые стоят вплотную; full — без пустот, столешница одной плитой
+export function isles(room,v,std=STD){const L=v.items.filter(o=>isLow(o)&&!K[o.t].corner&&backWall(o,room,std)==null).map(o=>({o,f:foot(o,std)})),out=[];
+ while(L.length){const g=[L.pop()];for(let i=0;i<g.length;i++)for(let j=L.length-1;j>=0;j--)if(hitR(g[i].f,L[j].f,-1.5))g.push(...L.splice(j,1));
+  const F=g.map(q=>q.f),b={x0:Math.min(...F.map(f=>f.x0)),y0:Math.min(...F.map(f=>f.y0)),x1:Math.max(...F.map(f=>f.x1)),y1:Math.max(...F.map(f=>f.y1))},A=F.reduce((s,f)=>s+(f.x1-f.x0)*(f.y1-f.y0),0);out.push({...b,items:g.map(q=>q.o),full:A>(b.x1-b.x0)*(b.y1-b.y0)*.97})}return out}
 // ---------- автосборка кухни
 // подбирает ширины модулей, чтобы заполнить длину L
 export function fill(L,ws=[80,60,50,45,40,30]){const st=5,n=Math.floor(L/st),best=new Array(n+1).fill(null);best[0]=[];

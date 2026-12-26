@@ -1,5 +1,5 @@
 // Кухня по ответам: перебирает расстановки, выбирает лучшие, подбирает стиль и материалы
-import {K,STYLES,autoKitchen,checks,placeAt,along,backWall,isLow,isUp,isTall} from './data.js';
+import {K,STYLES,autoKitchen,checks,placeAt,along,backWall,isLow,isUp,isTall,foot,hitR,uid,size,U,N,R1} from './data.js';
 import {tidyDoors,clashes,clashSum} from './doors.js';
 export const ASK={lay:'auto',up:'yes',fr:'free',ov:'base',dw:60,ex:[],len:0,len2:0,bud:'mid',style:'auto'};
 export const LAYN={line:'прямая',L:'угловая',U:'П-образная'};
@@ -57,3 +57,21 @@ export function material(v,a,id){const st=STYLES.find(q=>q.id===id);Object.assig
  else if(a.bud==='mid')Object.assign(v,{fac:'film',top:'acr',hw:'soft'});
  else Object.assign(v,{fac:v.fac==='film'||v.fac==='ldsp'?'emat':v.fac,top:'qz',hw:'blum'});
  v.led=!!a.ex?.includes('led')&&a.up!=='no';return st}
+
+// ---------- остров
+// самый большой остров, вокруг которого остаются проходы: 90 см к шкафам и холодильнику, 80 см к стенам
+export function island(room,items,std){const its=items.filter(o=>!isUp(o)),F=its.map(o=>foot(o,std)),L=[0,0,0,0];for(const o of its){const w=backWall(o,room,std);if(w!=null)L[w]+=o.w}const main=L.indexOf(Math.max(...L)),busy=[...F,...(room.obs||[]).map(o=>foot(o,std))];
+ const D=size({t:'bdr',w:60},std).d;
+ for(const wide of[1,0])for(const ws of[[80,80,80],[60,80,60],[60,60,60],[80,80],[60,60]])for(const w of[main,(main+1)%4]){const len=ws.reduce((a,b)=>a+b,0),dep=wide?D+32:D,sw=w%2,a=sw?dep:len,b=sw?len:dep;let best=null;
+  for(let x=80;x+a<=room.w-80;x+=5)for(let y=80;y+b<=room.l-80;y+=5){const z={x0:x-88,y0:y-88,x1:x+a+88,y1:y+b+88};if(busy.some(f=>hitR(f,z,0)))continue;
+   const s=Math.abs(room.w-2*x-a)+Math.abs(room.l-2*y-b);if(!best||s<best.s)best={s,x,y}}
+  if(!best)continue;
+  // ящики смотрят на кухню, мелкие шкафы наружу
+  const cx=best.x+a/2,cy=best.y+b/2,out=[],r=(w+2)%4,n=N[w],u=U[w];let s=-len/2;ws.forEach((q,i)=>{const c=s+q/2,at=o=>[R1(cx+u[0]*c+n[0]*o),R1(cy+u[1]*c+n[1]*o)],k=dep/2;const p=at(-k+D/2);out.push({id:uid(),t:i%2?'bd':'bdr',w:q,r,x:p[0],y:p[1]});if(wide){const e=at(k-16);out.push({id:uid(),t:'bd',w:q,r:w,d:32,x:e[0],y:e[1]})}s+=q});
+  if(checks(room,{items:[...items,...out]},std).filter(c=>c.bad).length>checks(room,{items},std).filter(c=>c.bad).length)continue;return out}
+ return null}
+// ---------- «Кубик»: случайные, но разумные ответы и готовая кухня. last — прошлый бросок, чтобы не повторяться
+export function dice(room,std,last,rnd=Math.random){const any=l=>l[Math.floor(rnd()*l.length)],sig=q=>q.items.map(o=>[o.t,o.w,o.r].join()).sort().join('|');let res=null;
+ for(let i=0;i<8;i++){const a={...ASK,lay:any(['auto','line','L','U']),up:any(['yes','yes','high']),fr:any(['free','built']),ov:any(['base','tall']),ex:['drawers','bottle','glass','shelf','led'].filter(()=>rnd()<.4),bud:'mid',style:any(STYLES.filter(s=>s.id!==last?.style)).id},R=i<7?layouts(room,a,std):layouts(room,{...a,...ASK,style:a.style},std);
+  const l=R.list.filter(good),q=l.length?l[Math.floor(rnd()*Math.min(6,l.length))]:R.list[0];if(!q)continue;if(!res||(!good(res.q)&&good(q)))res={a:{...a,lay:q.lay},list:[q,...R.list.filter(x=>x!==q)],tip:null,q};if(good(q)&&sig(q)!==last?.sig)return{...res,a:{...a,lay:q.lay},list:[q,...R.list.filter(x=>x!==q)],q,sig:sig(q)}}
+ return res&&{...res,sig:sig(res.q)}}
