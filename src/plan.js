@@ -1,5 +1,5 @@
 // Чертежи: план сверху и развёртка стены (вид на фасады).
-import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isTall,isWr,fmt,uid,isSlide,facCol,apCol} from './data.js';
+import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isAn,isTall,isWr,fmt,uid,isSlide,facCol,apCol} from './data.js';
 const f=v=>(+v).toFixed(1);
 export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)',gl:'#6f93ad'};
 export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17',gl:'#dcebf5'};
@@ -124,11 +124,11 @@ const mm=v=>String(Math.round(v*10)),badge=(x,y,n)=>`<circle cx="${f(x)}" cy="${
 const wrapSVG=(w,h,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Manrope,Arial,sans-serif"><rect width="${w}" height="${h}" fill="#fff"/>${s}</svg>`;
 export function techPlan(r,v,w,h,std,nums){const z=fitView({x0:-12,y0:-12,x1:r.w+12,y1:r.l+12},w,h,[56,80,56,80]),S=(x,y)=>[x*z.k+z.ox,y*z.k+z.oy],T=LIGHT;let s=drawPlan(r,v,S,z.k,T,{std});
  const lab=(x,y,t)=>s+=label(x,y,t,{c:T.txt,bg:'#fff',fs:14});lab(S(r.w/2,0)[0],S(0,0)[1]-30,`1: ${mm(r.w)}`);lab(S(r.w,0)[0]+44,S(0,r.l/2)[1],`2: ${mm(r.l)}`);lab(S(r.w/2,0)[0],S(0,r.l)[1]+30,`3: ${mm(r.w)}`);lab(S(0,0)[0]-44,S(0,r.l/2)[1],`4: ${mm(r.l)}`);
- for(const it of v.items){const n=nums.get(it.id);if(!n)continue;const q=foot(it,std),kk=K[it.t],nn=N[it.r],z2=size(it,std),d=kk.corner?0:isUp(it)?-z2.d/2+8:z2.d/2-12,p=S((q.x0+q.x1)/2+nn[0]*d,(q.y0+q.y1)/2+nn[1]*d);
+ for(const it of v.items){const n=nums.get(it.id);if(!n)continue;const q=foot(it,std),kk=K[it.t],nn=N[it.r],z2=size(it,std),d=kk.corner?0:isAn(it)?z2.d/2-4:isUp(it)?-z2.d/2+8:z2.d/2-12,p=S((q.x0+q.x1)/2+nn[0]*d,(q.y0+q.y1)/2+nn[1]*d);
   // у угловых номер ставим в сам угол: навесной ближе к стене
-  if(kk.corner){const u=U[it.r],c=it.cs||1,W=it.w/2,off=isUp(it)?14:42,e=S((q.x0+q.x1)/2-nn[0]*(W-off)+u[0]*c*(W-off),(q.y0+q.y1)/2-nn[1]*(W-off)+u[1]*c*(W-off));s+=badge(...e,n)}else s+=badge(...p,n)}
+  if(kk.corner){const u=U[it.r],c=it.cs||1,W=it.w/2,off=isAn(it)?28:isUp(it)?14:42,e=S((q.x0+q.x1)/2-nn[0]*(W-off)+u[0]*c*(W-off),(q.y0+q.y1)/2-nn[1]*(W-off)+u[1]*c*(W-off));s+=badge(...e,n)}else s+=badge(...p,n)}
  return wrapSVG(w,h,s)}
-export function techElev(r,v,wi,w,h,std,nums){const L=wallLen(r,wi),IT=wallItems(r,v,wi,std),rows=[['низ',IT.filter(e=>!isUp(e.it))],['верх',IT.filter(e=>isUp(e.it))]].filter(q=>q[1].length),T=LIGHT;
+export function techElev(r,v,wi,w,h,std,nums){const L=wallLen(r,wi),IT=wallItems(r,v,wi,std),rows=[['низ',IT.filter(e=>!isUp(e.it))],['верх',IT.filter(e=>isUp(e.it)&&!isAn(e.it))],['антр.',IT.filter(e=>isAn(e.it))]].filter(q=>q[1].length),T=LIGHT;
  const top=44+rows.length*28,z=fitView({x0:0,y0:0,x1:L,y1:r.h},w,h,[top+16,40,26,130]),S=(x,y)=>[x*z.k+z.ox,(r.h-y)*z.k+z.oy];let s=drawElev(r,v,wi,S,z.k,T,{std}).s;
  const ln=d=>s+=`<path d="${d}" stroke="${T.ln}" stroke-width=".9" fill="none"/>`,tx=(x,y,t,a='middle',fs=12)=>s+=`<text x="${f(x)}" y="${f(y)}" text-anchor="${a}" font-size="${fs}" fill="${T.txt}">${t}</text>`;
  // по горизонтали: общая, верх, низ, вместе с пустыми промежутками

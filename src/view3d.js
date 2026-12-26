@@ -6,7 +6,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {isles,K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR,facCol} from './data.js';
+import {isles,K,U,N,STD,size,foot,fronts,runs,plinth,wallLen,wallStart,backWall,wsecs,isLow,isUp,isAn,isTall,isWr,isWood,TCOL,isSlide,dN,APT,FLOOR,facCol} from './data.js';
 const M=.01,PI=Math.PI;
 // ---------- текстуры, нарисованные в коде
 let TX=null;
@@ -330,7 +330,7 @@ export class Viewer{
    let nx=Math.max(1,Math.round(r.w/150)),ny=Math.max(1,Math.round(r.l/150));if(this.lite){nx=Math.min(nx,2);ny=Math.min(ny,2)}for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i+.5)/nx*r.w*M,z=(j+.5)/ny*r.l*M,sp=new THREE.SpotLight(0xffe6c8,7/(nx*ny)**.3,0,PI*.38,.8,2);sp.position.set(x,H-.02,z);sp.target.position.set(x,0,z);W.add(sp,sp.target);const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshBasicMaterial({color:0xfff4e0}));d.position.set(x,H-.002,z);W.add(d)}}
   else for(let i=0;i<2;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.004,20),new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.4}));d.position.set(c[0]+(i?.6:-.6),H-.002,c[1]);W.add(d)}
   // подсветка под навесными
-  if(v.led){const ups=v.items.filter(o=>isUp(o)&&o.t!=='hd'&&!K[o.t].corner),spans=[];for(const o of ups){const z=size(o,std),f=foot(o,std),n=N[o.r],cx=(f.x0+f.x1)/2*M,cz=(f.y0+f.y1)/2*M,el=z.el*M,len=o.w*M-.04,fz=z.d*M/2-.03;
+  if(v.led){const ups=v.items.filter(o=>isUp(o)&&!isAn(o)&&o.t!=='hd'&&!K[o.t].corner),spans=[];for(const o of ups){const z=size(o,std),f=foot(o,std),n=N[o.r],cx=(f.x0+f.x1)/2*M,cz=(f.y0+f.y1)/2*M,el=z.el*M,len=o.w*M-.04,fz=z.d*M/2-.03;
     const strip=new THREE.Mesh(bx(len,.006,.012),this.m.led);strip.position.set(cx+n[0]*fz,el-.004,cz+n[1]*fz);strip.rotation.y=-o.r*PI/2;W.add(strip);
     // соседние навесные у одной стены — одна полоса света
     const st=wallStart(r,o.r),u=U[o.r],a0=((f.x0+f.x1)/2-st[0])*u[0]+((f.y0+f.y1)/2-st[1])*u[1]-o.w/2,a1=a0+o.w,sp=spans.find(q=>q.w===o.r&&Math.abs(q.el-el)<.01&&a0<=q.b+2&&a1>=q.a-2);if(sp){sp.a=Math.min(sp.a,a0);sp.b=Math.max(sp.b,a1)}else spans.push({w:o.r,a:a0,b:a1,el,d:z.d})}

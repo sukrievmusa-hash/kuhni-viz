@@ -1,5 +1,5 @@
 // Смена типа предмета на месте: ширина подбирается, соседние простые шкафы подстраиваются
-import {K,MECH,STD,canServo,placeAt,along,backWall,wallLen,rects,hitR,checks,isUp,isLow,isTall,uid} from './data.js';
+import {K,MECH,STD,canServo,placeAt,along,backWall,wallLen,rects,hitR,checks,isUp,isLow,isTall,isAn,uid} from './data.js';
 export const FRIDGE={two:{n:'Двухдверный',w:60,h:200,d:65},one:{n:'Однодверный',w:60,h:185,d:65},sbs:{n:'Две двери рядом',w:90,h:180,d:70},fd:{n:'Две двери и ящики',w:90,h:180,d:70}};
 export const FRC=[['Сталь','#c9cdd1'],['Белый','#f4f4f2'],['Чёрный','#2a2c2f'],['Бежевый','#ddd0b8']];
 const GROUPS=[['bd','bdr','bbt','bsk','bov','bdw','btb','btv'],['ud','ug','ul','utm','us','uh','hd'],['tp','tov','tcg','tpk','tfr','fr'],['wc','wh','wb','ww','wn','wk','wp']];
@@ -9,7 +9,7 @@ export function kinds(o){if(o.t==='fr'||o.t==='tfr')return[...Object.entries(FRI
  return(GROUPS.find(g=>g.includes(o.t))||[]).map(t=>[t,t==='fr'?'two':'',K[t].n])}
 export const isKind=(o,[t,ft])=>o.t===t&&(t!=='fr'||(o.ft||'two')===ft);
 const near=(l,x)=>l.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
-const lv=o=>isLow(o)?1:isUp(o)?2:3,over=(a,b)=>lv(a)===lv(b)||lv(a)===3||lv(b)===3;
+const lv=o=>isLow(o)?1:isUp(o)?2:3,over=(a,b)=>!isAn(a)&&!isAn(b)&&(lv(a)===lv(b)||lv(a)===3||lv(b)===3);
 export function retype(room,items,std=STD,id,[t,ft]){const o=items.find(q=>q.id===id),k=K[t],F=t==='fr'&&FRIDGE[ft||'two'],n={id:o.id,t,w:0,x:o.x,y:o.y,r:o.r};
  for(const q of['fc','hs','lock','cm','frc'])if(o[q]!=null)n[q]=o[q];
  if(o.t===t)for(const q of['dr','doors','glass','hob','fill','sec','kc'])if(o[q]!=null)n[q]=o[q];
