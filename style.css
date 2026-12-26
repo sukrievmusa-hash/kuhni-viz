@@ -137,6 +137,7 @@ a.b{text-decoration:none}
 /* на телефоне панель не лежит поверх комнаты: сцена ужимается; мебель — лентой; переключатель оформления */
 .ths button{display:grid;place-items:center;min-width:34px;padding:4px!important}.home .ths{margin-left:0;flex:none}.home .top .acc{margin-left:auto}.v3i{display:none}
 .chr,.tiles{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.chr::-webkit-scrollbar,.tiles::-webkit-scrollbar{display:none}.chr .pill{flex:none;white-space:nowrap}.tiles{margin:0 -12px;padding:0 12px}
+.tiles.one{display:flex}.tile.on{border-color:var(--bl);box-shadow:inset 0 0 0 1px var(--bl)}.ln1{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ln1::-webkit-scrollbar{display:none}.ln1 .pill{flex:1 0 auto;white-space:nowrap;padding:5px 11px;font-size:13.5px}.qln{gap:6px}.qln .pill{padding:5px 11px}.qln .wfld{width:74px!important}
 .tile{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px;border:1px solid var(--ln);border-radius:15px;background:var(--cd);text-align:center}.tile svg{flex:none;height:40px;width:auto;color:var(--lk)}.tile b{font-size:11.5px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.tile:active,.tile.hot{border-color:var(--bl);background:var(--nt)}
 @media(max-width:639px),(max-width:899px) and (min-height:501px){.ed .ths{display:none}.v3r{display:none}.v3i{display:flex;flex-direction:column;gap:7px;position:absolute;right:8px;top:8px;z-index:2}.v3i .ib:not(.pri){background:color-mix(in srgb,var(--pn) 90%,transparent)}
 .ed .panel,.ed[data-tab=par] .panel{position:static;flex:none;max-height:46%;box-shadow:none}.ed.card1 .panel{max-height:none}.hide{margin:6px 0 2px;min-height:30px;font-size:13px}.ed.open .ptog{display:none}
@@ -166,3 +167,8 @@ a.b{text-decoration:none}
 /* одна поверхность: ленты вместо сеток, чтобы цвет был виден сразу */
 .only1 .pc .wrap:not(.sw),.only1 .tl{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.only1 .pc .wrap::-webkit-scrollbar,.only1 .tl::-webkit-scrollbar{display:none}.only1 .pc .pill{flex:none;white-space:nowrap}.only1 .tl button{flex:none;width:80px}
 .only1 .sw{gap:7px}.only1 .sw button,.only1 .own{width:36px;height:36px}
+
+/* бирки и деталь с бирки */
+.lbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.lbs button{padding:0;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff}.lbs img{display:block;width:100%}
+.pv{display:flex;flex-direction:column;flex:1;min-height:0;height:100%}.pub-pv,#app>.pv{height:100dvh}.pvh{display:flex;align-items:center;gap:14px;padding:14px 18px}.pvn{font-size:40px;font-weight:800;line-height:1}.pvh b{display:block;font-size:18px}.pvh div span{font-size:17px}.pv3{flex:1;min-height:0;position:relative;overflow:hidden}.pv3 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.pvf{padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px}.pvf p{margin:0;color:var(--mu)}.pvf p b{color:var(--tx)}
+.qd .b{padding-left:6px;padding-right:6px;white-space:nowrap}.b.hot{border-color:var(--bl);color:var(--lk);background:var(--nt)}
