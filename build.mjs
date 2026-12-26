@@ -18,5 +18,5 @@ addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith(N)&&n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(registration.scope))return;
  e.respondWith(caches.open(C).then(c=>c.match(e.request.mode==='navigate'?'./':e.request)).then(r=>r||fetch(e.request)))});
-`;files['.nojekyll']='';files['privacy.html']=fs.readFileSync('src/privacy.html','utf8');
+`;files['.nojekyll']='';files['privacy.html']=fs.readFileSync('src/privacy.html','utf8');files['delete.html']=fs.readFileSync('src/delete.html','utf8');
 for(const k in files)fs.writeFileSync(`${out}/${k}`,files[k]);console.log('ok',ver,(js.length/1024|0)+'KB')

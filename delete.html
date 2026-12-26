@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Удаление аккаунта — Кухни и шкафы 3D</title><meta name="theme-color" content="#14110f">
+<style>*{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:#14110f;color:#f3efe6;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}main{max-width:420px;width:100%;display:grid;gap:14px}h1{font-size:24px}p{color:#bdb4a7;line-height:1.45;font-size:15px}label{display:grid;gap:6px;font-size:14px;color:#bdb4a7}input{min-height:46px;border-radius:12px;border:1px solid #3a322b;background:#1c1815;color:#f3efe6;padding:8px 12px;font-size:16px}button{min-height:50px;border-radius:14px;border:0;background:#e5484d;color:#fff;font-size:16px;font-weight:700}.msg{min-height:20px;font-size:14px}a{color:#eda041}</style></head>
+<body><main><h1>Удаление аккаунта</h1>
+<p>«Кухни и шкафы 3D». Введите телефон и пароль от аккаунта. Аккаунт, его номер K-…, сохранённые объекты и все данные о нём будут удалены сразу и без возможности восстановления.</p>
+<form id="f"><label>Телефон<input name="p" type="tel" inputmode="tel" required placeholder="+7 7__ ___ __ __"></label><label>Пароль<input name="w" type="password" required></label><p class="msg" id="m"></p><button type="submit">Удалить аккаунт навсегда</button></form>
+<p>Удалить аккаунт можно и в приложении: кнопка с вашим номером K-… вверху → «Удалить аккаунт». Не помните пароль? Напишите в <a href="https://wa.me/77075269442">WhatsApp</a>, удалим вручную.</p></main>
+<script>
+const SB='https://zqmdnmrptzpvnavuwnni.supabase.co',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxbWRubXJwdHpwdm5hdnV3bm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MjAsImV4cCI6MjExMzc3NjYyMH0.SN2xAFKIiddXgjSAar25Zuhh9ZTOxvGZCqPTr8b8S78';
+const f=document.getElementById('f'),m=document.getElementById('m');
+f.onsubmit=async e=>{e.preventDefault();if(!confirm('Удалить аккаунт навсегда?'))return;m.textContent='Удаляем…';
+ try{const r=await fetch(SB+'/rest/v1/rpc/k_delete_login',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_phone:f.p.value,p_pass:f.w.value})});const j=await r.json().catch(()=>null);
+ if(!r.ok)throw new Error(j?.message||'Ошибка');f.hidden=true;m.textContent='Аккаунт удалён.'}catch(x){m.textContent=x.message}};
+</script></body></html>

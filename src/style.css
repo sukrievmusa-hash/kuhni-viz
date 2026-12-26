@@ -183,3 +183,4 @@ a.b{text-decoration:none}
 /* короткая вкладка «Цвет» */
 .stq .tile i{display:block;width:44px;height:34px;border-radius:9px;border:1px solid var(--ln);background:linear-gradient(135deg,var(--a) 0 48%,var(--b) 48% 74%,var(--c) 74%)}.stq{overflow-x:auto;scrollbar-width:none;gap:8px;position:relative}
 body:has(.padm[open]) .toast{display:none}.ed:not([data-view="3d"]) .vch{max-width:min(230px,calc(100% - 200px))}
+.del{margin-top:14px}
