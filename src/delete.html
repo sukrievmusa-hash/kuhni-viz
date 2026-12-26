@@ -9,5 +9,5 @@ const SB='https://zqmdnmrptzpvnavuwnni.supabase.co',K='eyJhbGciOiJIUzI1NiIsInR5c
 const f=document.getElementById('f'),m=document.getElementById('m');
 f.onsubmit=async e=>{e.preventDefault();if(!confirm('Удалить аккаунт навсегда?'))return;m.textContent='Удаляем…';
  try{const r=await fetch(SB+'/rest/v1/rpc/k_delete_login',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_phone:f.p.value,p_pass:f.w.value})});const j=await r.json().catch(()=>null);
- if(!r.ok)throw new Error(j?.message||'Ошибка');f.hidden=true;m.textContent='Аккаунт удалён.'}catch(x){m.textContent=x.message}};
+ if(!r.ok)throw new Error(j?.message||'Ошибка');if(j!==true)throw new Error('Неверный пароль');f.hidden=true;m.textContent='Аккаунт удалён.'}catch(x){m.textContent=x.message}};
 </script></body></html>

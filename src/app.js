@@ -25,7 +25,7 @@ const SB='https://zqmdnmrptzpvnavuwnni.supabase.co',SBK='eyJhbGciOiJIUzI1NiIsInR
 const WA='77075269442',PRICE='9 900 ₸';
 const PLAY=(()=>{try{if(document.referrer.startsWith('android-app://')||/[?&]play=1/.test(location.search))localStorage.setItem('kuhni.play','1');return localStorage.getItem('kuhni.play')==='1'}catch{return false}})();
 async function rpc(fn,body){let r;try{r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:fn==='k_save'&&JSON.stringify(body).length<60000})}catch{throw new Error('Нет интернета. Проверьте связь и попробуйте ещё раз')}
- const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw new Error(j?.message||'Ошибка сервера');return j}
+ const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw new Error(j?.message||'Ошибка сервера');if(j&&j.error)throw new Error(j.error);return j}
 let ACC=(()=>{try{return JSON.parse(localStorage.getItem('kuhni.acc'))}catch{return null}})();
 const setAcc=a=>{ACC=a;try{a?localStorage.setItem('kuhni.acc',JSON.stringify(a)):localStorage.removeItem('kuhni.acc')}catch{}};
 const sNow=()=>Date.now()+(ACC?.off||0),left=()=>ACC?Math.max(0,new Date(ACC.me.trial_until)-sNow()):0;
@@ -664,12 +664,12 @@ function authScreen(mode='reg',why='',m0){const reg=mode==='reg',m=m0||modal('',
  <div class="seg2"><button class="${reg?'on':''}" data-m="reg">Регистрация</button><button class="${reg?'':'on'}" data-m="in">Вход</button></div>
  <form novalidate>${reg?`<label class="f"><span>Имя или название мастерской</span><input name="n" autocomplete="name" maxlength="60"></label>`:''}
  <label class="f"><span>Телефон (WhatsApp)</span><input name="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __"></label>
- <label class="f"><span>${reg?'Придумайте пароль, от 4 знаков':'Пароль'}</span><input name="w" type="password" autocomplete="${reg?'new-password':'current-password'}"></label><label class="ck"><input type="checkbox" data-eye> Показать пароль</label>
+ <label class="f"><span>${reg?'Придумайте пароль, от 6 знаков':'Пароль'}</span><input name="w" type="password" autocomplete="${reg?'new-password':'current-password'}"></label><label class="ck"><input type="checkbox" data-eye> Показать пароль</label>
  <p class="err" role="alert" hidden></p><button class="b pri wide" type="submit">${reg?'Начать бесплатно':'Войти'}</button>${reg?'<p class="mu ctr">3 дня открыто всё. Карта не нужна.</p>':''}</form>
  ${reg?'':`<p class="mu sm2">Забыли пароль? Напишите в <a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp</a>.</p>`}</div></div>`;
  $('[data-ex]',m)?.addEventListener('click',sampleKp);$('[data-eye]',m).onchange=e=>{$('[name=w]',m).type=e.target.checked?'text':'password'};
  m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>authScreen(b.dataset.m,why,m));
- const f=$('form',m),er=$('.err',m);f.onsubmit=async e=>{e.preventDefault();const bt=f.querySelector('[type=submit]'),no=(t,n)=>{er.textContent=t;er.hidden=false;f[n].focus()};if(f.p.value.replace(/\D/g,'').length<10)return no('Впишите номер телефона полностью','p');if(f.w.value.length<4)return no(mode==='reg'?'Пароль нужен от 4 знаков':'Впишите пароль','w');bt.disabled=true;er.hidden=true;
+ const f=$('form',m),er=$('.err',m);f.onsubmit=async e=>{e.preventDefault();const bt=f.querySelector('[type=submit]'),no=(t,n)=>{er.textContent=t;er.hidden=false;f[n].focus()};if(f.p.value.replace(/\D/g,'').length<10)return no('Впишите номер телефона полностью','p');if(f.w.value.length<(mode==='reg'?6:1))return no(mode==='reg'?'Пароль нужен от 6 знаков':'Впишите пароль','w');bt.disabled=true;er.hidden=true;
   try{const d=mode==='reg'?await rpc('k_register',{p_phone:f.p.value,p_name:f.n.value,p_pass:f.w.value}):await rpc('k_login',{p_phone:f.p.value,p_pass:f.w.value});
    store.set(DB);const back=cur?.id;setAcc({token:d.token,me:d.me,off:new Date(d.me.now)-Date.now()});loadDB();await pull();document.querySelectorAll('.mw').forEach(q=>q.close());root.innerHTML='';back&&DB.projects.some(p=>p.id===back)?openP(back):home();toast(mode==='reg'?`Ваш номер ${d.me.code}. 3 дня полного доступа`:'Вы вошли')}catch(x){er.textContent=x.message;er.hidden=false;bt.disabled=false}}}
 function acctModal(){const me=ACC.me,m=modal(mh('Аккаунт')+`<div class="mc"><div class="akv"><span>Ваш номер</span><b>${esc(me.code)}</b></div><div class="akv"><span>Телефон</span><b>${fmtPh(me.phone)}</b></div>${me.name?`<div class="akv"><span>Имя</span><b>${esc(me.name)}</b></div>`:''}
