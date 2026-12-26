@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Кухни 3D</string>
+    <string name="launch_url" translatable="false">https://sukrievmusa-hash.github.io/kuhni-viz/?play=1</string>
+    <string name="host" translatable="false">sukrievmusa-hash.github.io</string>
+    <string name="path" translatable="false">/kuhni-viz/</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://sukrievmusa-hash.github.io\"}}]</string>
+    <color name="bar">#FFFFFF</color>
+    <color name="back">#F3EFE9</color>
+</resources>

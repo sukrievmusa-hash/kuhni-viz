@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Удаление аккаунта — Кухни и шкафы 3D</title><link rel="icon" href="icons/64.png">
+<style>body{font:16px/1.6 system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px 18px 60px;color:#241d17;background:#f7f4ef}h1{font-size:24px;line-height:1.25}a{color:#a9521c}label{display:block;margin:14px 0}input[type=tel],input[type=password]{display:block;box-sizing:border-box;width:100%;font:inherit;padding:12px;margin-top:4px;border:1px solid #cbbfb0;border-radius:12px;background:#fff}button{font:inherit;font-weight:600;width:100%;padding:13px;border:0;border-radius:24px;background:#b3261e;color:#fff}button:disabled{opacity:.5}#s{font-weight:600}</style></head><body>
+<h1>Удаление аккаунта «Кухни и шкафы 3D»</h1>
+<p>Удалятся ваш телефон, имя, пароль и все объекты с данными ваших клиентов. Доступ, открытый в аккаунте, пропадёт. Вернуть их нельзя.</p>
+<form id="f"><label>Телефон<input name="p" type="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>
+<label>Пароль<input name="w" type="password" autocomplete="current-password" required></label>
+<label><input name="c" type="checkbox" required> Понимаю, что вернуть данные нельзя</label>
+<button>Удалить аккаунт</button></form><p id="s" role="status"></p>
+<p>Забыли пароль? Напишите «Удалите аккаунт» с этого номера в <a href="https://wa.me/77075269442?text=%D0%A3%D0%B4%D0%B0%D0%BB%D0%B8%D1%82%D0%B5%20%D0%B0%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82">WhatsApp</a>, удалим в течение 30 дней.</p>
+<p><a href="privacy.html">Политика конфиденциальности</a></p>
+<script>
+const f=document.getElementById('f'),s=document.getElementById('s'),b=f.querySelector('button');
+f.onsubmit=async e=>{e.preventDefault();b.disabled=true;s.textContent='Удаляем…';
+ try{const r=await fetch('https://zqmdnmrptzpvnavuwnni.supabase.co/rest/v1/rpc/k_delete',{method:'POST',headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxbWRubXJwdHpwdm5hdnV3bm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MjAsImV4cCI6MjExMzc3NjYyMH0.SN2xAFKIiddXgjSAar25Zuhh9ZTOxvGZCqPTr8b8S78',Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxbWRubXJwdHpwdm5hdnV3bm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA2MjAsImV4cCI6MjExMzc3NjYyMH0.SN2xAFKIiddXgjSAar25Zuhh9ZTOxvGZCqPTr8b8S78','Content-Type':'application/json'},body:JSON.stringify({p_phone:f.p.value,p_pass:f.w.value})});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'Не получилось, попробуйте ещё раз')}
+  f.remove();s.textContent='Аккаунт и все данные удалены.'}
+ catch(x){s.textContent=x instanceof TypeError?'Нет интернета. Попробуйте ещё раз.':x.message;b.disabled=false}};
+</script></body></html>
