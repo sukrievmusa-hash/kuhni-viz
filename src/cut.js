@@ -1,11 +1,11 @@
 // Для цеха: номера модулей, деталировка, раскрой листов и список закупки. Все размеры здесь в миллиметрах.
-import {K,U,N,FAC,FCOL,TOPM,TCOL,apName,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,isles,wsecs,isLow,isUp,isTall,isWr,isSlide,isWood,colorName,facCol,mechs,MECH,canServo} from './data.js';
+import {K,U,N,FAC,FCOL,TOPM,TCOL,apName,HND,HW,WFILL,STD,size,fronts,plinth,along,backWall,wallLen,runs,isles,wsecs,isLow,isUp,isAn,isTall,isWr,isSlide,isWood,colorName,facCol,mechs,MECH,canServo} from './data.js';
 export const T=16;// толщина ЛДСП
 export const SHEETS=[[2750,1830],[2800,2070],[2440,1830]];
 export const TRIM=10,KERF=4;// обрезка края листа и ширина пропила
 export const BODYC=[['Белый','#f3f2ee'],['Серый','#bdbcb8'],['Графит','#4a4b4d'],['Дуб','#c9a77c','wood']];
 // номера модулей: нижние, пеналы, навесные, шкафы; внутри группы по стенам слева направо
-export function numbers(room,v,std=STD){const g=o=>isLow(o)?0:isTall(o)?1:isUp(o)?2:3,s=o=>[g(o),o.r,along(o,room,std)[0]];
+export function numbers(room,v,std=STD){const g=o=>isLow(o)?0:isTall(o)?1:isAn(o)?2.5:isUp(o)?2:3,s=o=>[g(o),o.r,along(o,room,std)[0]];
  const l=v.items.filter(o=>K[o.t].lv!=='obs').map(o=>[o,s(o)]).sort((a,b)=>a[1][0]-b[1][0]||a[1][1]-b[1][1]||a[1][2]-b[1][2]);return new Map(l.map(([o],i)=>[o.id,i+1]))}
 const hwn=v=>v.hw==='blum'?'Blum':HW[v.hw].toLowerCase();
 const hinges=(h,wr)=>wr?(h>160?4:3):h>150?4:h>95?3:2;
@@ -85,7 +85,7 @@ export function shopping(room,v,std,mods,sheets){const L=[],add=(g,n,q,u)=>{if(q
  for(const k in ed)add('Кромка (с запасом 10%)',k,up(ed[k]),'м');for(const k in ord)add('Фасады на заказ (размеры в деталировке)',k,ord[k],'шт');
  for(const t of tops(room,v,std))add('Столешница, фартук, цоколь',`${TOPM[v.top]} · ${colorName(TCOL,v.tcol)}, ${t.l}×${t.w} мм`,1,'шт');
  const R=runs(room,v,std).reduce((s,g)=>s+g.len,0)/100;if(v.ap!=='none')add('Столешница, фартук, цоколь',`Фартук: ${apName(v).toLowerCase()}`,Math.round(R*std.ap)/100,'м²');
- let pl=0,led=0,gola=0;for(const o of v.items){const k=K[o.t],w=o.w/100;if(isLow(o)||isTall(o)&&o.t!=='fr')pl+=k.corner?2*w-1.12:w;if(isUp(o)&&o.t!=='hd')led+=w;if(isLow(o))gola+=(k.corner?2*w-1.12:w)*Math.max(1,fronts(o,std).filter(f=>f.kind==='drawer').length)}
+ let pl=0,led=0,gola=0;for(const o of v.items){const k=K[o.t],w=o.w/100;if(isLow(o)||isTall(o)&&o.t!=='fr')pl+=k.corner?2*w-1.12:w;if(isUp(o)&&!isAn(o)&&o.t!=='hd')led+=w;if(isLow(o))gola+=(k.corner?2*w-1.12:w)*Math.max(1,fronts(o,std).filter(f=>f.kind==='drawer').length)}
  const m1=x=>Math.ceil(x*10)/10;add('Столешница, фартук, цоколь',`Цоколь, высота ${Math.round(plinth(std)*10)} мм`,m1(pl),'м');
  for(const k of Object.keys(hw).sort((a,b)=>a.localeCompare(b,'ru')))add('Фурнитура',k,hw[k],/^Направляющие|^Комплект/.test(k)?'компл.':'шт');
  if(v.hd==='gola')add('Фурнитура','Профиль Gola',m1(gola),'м');if(v.led)add('Фурнитура','Подсветка под навесные',m1(led),'м');return L}

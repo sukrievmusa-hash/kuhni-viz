@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator';
 import {K,STD,FAC,HND,size,fronts,plinth,isLow,isUp,isTall,isWr,wsecs,newProject} from './data.js';
 import {edgeText,T,TRIM} from './cut.js';
 // списки только дополняются в конец: по ним читаются уже наклеенные бирки
-export const TYPES='bd bdr bsk bov bdw bcr bbt bfl ud ug ul uh uc us ufl hd tcg tpk btb btv utm tp tov tfr fr wc wh wb wcr ww wp wn wk'.split(' ');
+export const TYPES='bd bdr bsk bov bdw bcr bbt bfl ud ug ul uh uc us ufl hd tcg tpk btb btv utm tp tov tfr fr wc wh wb wcr ww wp wn wk an anc'.split(' ');
 export const NAMES=['Боковина','Дно','Крышка','Планка','Полка','Задняя стенка','Перегородка','Цоколь','Дверь','Фасад ящика','Фасад подъёмный','Фасад посудомойки','Планка-добор','Боковина ящика','Перед и зад ящика','Дно ящика','Задняя стенка ящика','Полка под духовку','Полка под технику','Полка для обуви','Сиденье банкетки','Фасад внутреннего ящика','Перегородка кармана','Столешница ниши','Выдвижная столешница','Дно (часть 2)','Крышка (часть 2)','Планка (часть 2)','Полка (часть 2)'];
 const MECHI=['','car','cdr','hf','hl'],FTI=['two','one','sbs','fd'],SECI=['rail','shelf','drawers','mix','hall'],FACI=['ldsp','film','emat','egl','agt','ven','stn','met'],HNDI=['rail','gola','push','knob'];
 const nameI=n=>NAMES.indexOf(n.startsWith('Дверь')?'Дверь':n);

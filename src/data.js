@@ -29,6 +29,8 @@ export const K=Object.fromEntries([
  k('utm',{n:'Навесной с жалюзи',lv:'up',ws:[45,60,90],w:60,fr:'tamb',s:'Рулонная штора вместо дверей, техника под рукой'}),
  k('us',{n:'Открытые полки',lv:'up',ws:[20,30,40,60,80],w:40,fr:'open',s:'Без фасадов'}),
  k('ufl',{n:'Добор навесной',lv:'up',ws:[3,5,10,15],w:5,fr:'filler',s:'Закрывает зазор'}),
+ k('an',{n:'Антресоль',lv:'up',ws:[30,40,45,50,60,80,90],w:60,fr:'doors',an:1,s:'Верхний ряд до потолка'}),
+ k('anc',{n:'Антресоль угловая',lv:'up',ws:[60,65],w:60,fr:'corner',corner:1,an:1,s:'Над угловым навесным'}),
  k('tp',{n:'Пенал с дверцами',lv:'tall',ws:[40,45,50,60],w:60,fr:'tall',s:'Высокий шкаф до верха навесных'}),
  k('tov',{n:'Пенал под духовку и СВЧ',lv:'tall',ws:[60],w:60,fr:'tov',tech:'tov',s:'Техника на уровне глаз'}),
  k('tcg',{n:'Выкатная колонна',lv:'tall',ws:[30,40,45,60],w:45,fr:'column',s:'Высокий фасад выезжает вместе с корзинами'}),
@@ -50,12 +52,14 @@ export const K=Object.fromEntries([
 export const CAT=[['Нижние шкафы',['bd','bdr','bsk','bov','bdw','bcr','bbt','bfl']],['Навесные шкафы',['ud','ug','ul','uh','uc','us','ufl','hd']],['Механизмы',['tcg','tpk','btb','btv','utm']],['Пеналы и холодильник',['tp','tov','tfr','fr']],['Шкафы',['wc','wh','wb','wcr','ww','wp','wn','wk']]];
 export const dN=o=>o.doors??K[o.t].dn??2,isSlide=o=>K[o.t].fr==='slide';
 export const isLow=o=>K[o.t].lv==='low',isUp=o=>K[o.t].lv==='up',isTall=o=>K[o.t].lv==='tall'||o.t==='fr',isWr=o=>K[o.t].lv==='wr';
+// антресоль: свой тип или добор над добором (of — над каким шкафом стоит)
+export const isAn=o=>!!(K[o.t].an||o.of);
 // стандартные высоты: столешница, фартук, высота навесных
 export const STD={top:86,ap:55,uh:72,tt:4};
 export const plinth=s=>Math.max(6,s.top-s.tt-72);
 // габарит предмета: ширина вдоль фасада, глубина, высота, низ от пола
 export function size(o,s=STD){const k=K[o.t];let d=o.d??k.d??(k.lv==='up'?32:k.lv==='tall'?58:56),h,el=0;
- if(k.lv==='low'){h=s.top-s.tt}else if(k.lv==='up'){h=o.h??(o.t==='hd'?80:o.t==='uh'?s.uh:s.uh);el=o.el??(o.t==='hd'?s.top+64:s.top+s.ap)}
+ if(k.lv==='low'){h=s.top-s.tt}else if(k.lv==='up'){h=o.h??(o.t==='hd'?80:k.an?36:s.uh);el=o.el??(o.t==='hd'?s.top+64:s.top+s.ap+(k.an?s.uh:0))}
  else if(k.lv==='tall')h=o.h??(s.top+s.ap+s.uh);else if(o.t==='fr')h=o.h??200;else if(k.lv==='wr')h=o.h??k.h??240;else h=o.h??(o.t==='col'?270:270);
  if(k.corner)d=k.lv==='up'?32:56;return{w:o.w,d,h,el}}
 // прямоугольники предмета на плане (угловые — Г-образные)
@@ -127,7 +131,7 @@ export const facCol=(o,v)=>/^#[0-9a-f]{6}$/i.test(o.fc||'')?o.fc:isUp(o)?v.fcol2
 export const isWood=c=>!!FCOL.find(q=>q[1]===c&&q[2]==='wood');
 // ---------- цены (демо, ₸)
 export const PRICES={
- c_low:['Корпус нижний, ЛДСП 16 мм',30000,'пог. м','Корпуса'],c_up:['Корпус навесной',24000,'пог. м','Корпуса'],c_tall:['Корпус пенала',62000,'пог. м','Корпуса'],
+ c_low:['Корпус нижний, ЛДСП 16 мм',30000,'пог. м','Корпуса'],c_up:['Корпус навесной',24000,'пог. м','Корпуса'],c_ant:['Корпус антресоли',15000,'пог. м','Корпуса'],c_tall:['Корпус пенала',62000,'пог. м','Корпуса'],
  f_ldsp:['Фасады ЛДСП',15000,'м²','Фасады'],f_film:['Фасады МДФ плёнка',28000,'м²','Фасады'],f_emat:['Фасады эмаль матовая',46000,'м²','Фасады'],f_egl:['Фасады эмаль глянец',54000,'м²','Фасады'],f_agt:['Фасады пластик AGT',36000,'м²','Фасады'],f_ven:['Фасады шпон',68000,'м²','Фасады'],f_stn:['Фасады тонкий камень',140000,'м²','Фасады'],f_met:['Фасады металл',120000,'м²','Фасады'],f_x:['Сложная форма фасада',22000,'м²','Фасады'],f_glass:['Фасады со стеклом',42000,'м²','Фасады'],
  t_ldsp:['Столешница ЛДСП 38 мм',16000,'пог. м','Столешница и фартук'],t_acr:['Столешница искусственный камень',80000,'пог. м','Столешница и фартук'],t_qz:['Столешница кварц',130000,'пог. м','Столешница и фартук'],
  a_panel:['Фартук: стеновая панель',10000,'м²','Столешница и фартук'],a_tile:['Фартук: плитка «кабанчик» с укладкой',15000,'м²','Столешница и фартук'],a_tile_herr:['Фартук: плитка ёлочкой',21000,'м²','Столешница и фартук'],a_tile_hex:['Фартук: шестигранник',19000,'м²','Столешница и фартук'],a_tile_sq:['Фартук: плитка 10×10',14000,'м²','Столешница и фартук'],a_tile_mos:['Фартук: мозаика',26000,'м²','Столешница и фартук'],a_tile_zel:['Фартук: зеллиж ручной работы',34000,'м²','Столешница и фартук'],a_tile_big:['Фартук: керамогранит 60×120',18000,'м²','Столешница и фартук'],a_tile_brick:['Фартук: плитка под кирпич',17000,'м²','Столешница и фартук'],a_tile_kit:['Фартук: плитка-палочки',24000,'м²','Столешница и фартук'],a_glass:['Фартук: стекло',42000,'м²','Столешница и фартук'],a_stone:['Фартук: камень',85000,'м²','Столешница и фартук'],
@@ -175,10 +179,10 @@ export function wsecs(o){const k=K[o.t],d=dN(o);
  const m=o.t==='ww'?Math.max(2,Math.round(o.w/60)):Math.max(2,Math.min(4,d));return Array.from({length:m},(_,i)=>({f:['rail','shelf','drawers','mix'][i%4]}))}
 // ---------- смета
 export function est(room,v,P,std){const p=k=>k in P?P[k]:PRICES[k][1],add=(k,q,note)=>{if(q>0.0001){const i=rows.find(r=>r.k===k&&!note);if(i)i.q+=q;else rows.push({k,q,note})}},rows=[];
- const items=v.items.filter(o=>K[o.t].lv!=='obs');let lowL=0,upL=0,tallL=0,face={},glassA=0,hinges=0,runners=0,lifts=0,handles=0,golaL=0,cuts=0,tech=0,sinks=0,cargo=0,topL=0,apL=0,plL=0,ledL=0;
+ const items=v.items.filter(o=>K[o.t].lv!=='obs');let lowL=0,upL=0,antL=0,tallL=0,face={},glassA=0,hinges=0,runners=0,lifts=0,handles=0,golaL=0,cuts=0,tech=0,sinks=0,cargo=0,topL=0,apL=0,plL=0,ledL=0;
  for(const o of items){const k=K[o.t],z=size(o,std),F=fronts(o,std),W=o.w/100;
   if(k.lv==='low'){const ex=k.corner?(o.w-60)/100:0;lowL+=W+(k.corner?(o.w-56)/100:0);topL+=W+ex;if(backWall(o,room,std)!=null||k.corner)apL+=W+ex;plL+=W+ex;}
-  else if(k.lv==='up'){if(o.t!=='hd'){upL+=W+(k.corner?(o.w-32)/100:0);ledL+=W}}
+  else if(k.lv==='up'){if(isAn(o))antL+=W+(k.corner?(o.w-32)/100:0);else if(o.t!=='hd'){upL+=W+(k.corner?(o.w-32)/100:0);ledL+=W}}
   else if(k.lv==='tall'){tallL+=W;plL+=W}
   if(k.lv==='wr'){const A=(k.corner?o.w*2-z.d:o.w)*z.h/1e4;add('w_body',A);add('w_asm',A);
    if(isSlide(o)){add('w_sys',dN(o));for(const f of F)add('w_'+f.fill,f.w*f.h/1e4)}else{for(const f of F){face[v.fac]=(face[v.fac]||0)+f.w*f.h/1e4;hinges+=f.h>160?4:3;handles++}}
@@ -189,7 +193,7 @@ export function est(room,v,P,std){const p=k=>k in P?P[k]:PRICES[k][1],add=(k,q,n
    if(f.kind==='door'||f.kind==='glass'){if(!f.rot)hinges+=f.h>150?4:f.h>95?3:2;handles++}else if(f.kind==='drawer'){runners++;handles++}else if(f.kind==='lift'){lifts++;handles++}else if(f.kind==='panel'){hinges+=2}}
   if(o.t==='bsk'){sinks++;cuts++;tech+=0}if(o.t==='bov'||o.hob){cuts++;tech+=1+(o.t==='bov'?1:0)}if(o.t==='tov')tech+=2;if(o.t==='tfr'||o.t==='bdw'||o.t==='uh')tech++;if(o.t==='bbt')cargo++;
   if(k.lv==='low'||k.lv==='tall')golaL+=W*(F.filter(f=>f.kind==='drawer').length>1?F.filter(f=>f.kind==='drawer').length:1)}
- add('c_low',lowL);add('c_up',upL);add('c_tall',tallL);for(const f in face)add('f_'+f,face[f]);add('f_glass',glassA);
+ add('c_low',lowL);add('c_up',upL);add('c_ant',antL);add('c_tall',tallL);for(const f in face)add('f_'+f,face[f]);add('f_glass',glassA);
  if(topL){add('t_'+v.top,topL);add(v.ap==='tile'?({herr:'a_tile_herr',hex:'a_tile_hex',sq:'a_tile_sq',mos:'a_tile_mos',zel:'a_tile_zel',big:'a_tile_big',brick:'a_tile_brick',kit:'a_tile_kit'})[v.apt]||'a_tile':'a_'+v.ap,v.ap==='none'?0:apL*std.ap/100)}add('plinth',plL);
  add('h_'+v.hw,hinges);add('r_'+v.hw,runners);add('l_'+v.hw,lifts);if(v.hd==='gola')add('hn_gola',golaL);else if(v.hd==='push')add('hn_push',handles);else add('hn_'+v.hd,handles);
  add('cargo',cargo);if(v.led)add('led',ledL);add('sink',sinks);add('tap',sinks);add('cut',cuts);add('tech',tech);
@@ -199,7 +203,7 @@ export function est(room,v,P,std){const p=k=>k in P?P[k]:PRICES[k][1],add=(k,q,n
  return{rows:out,sum:out.reduce((s,r)=>s+r.s,0),len:Math.round((lowL+tallL)*100)/100,upL,topL}}
 // краткое описание варианта для КП
 export function spec(room,v,std){const it=v.items.filter(o=>K[o.t].lv!=='obs'),e=est(room,v,{},std),wr=it.filter(isWr),kit=it.filter(o=>!isWr(o)),s=[];
- if(kit.length){s.push(['Планировка',layoutName(room,v,std)]);s.push(['Длина кухни',fmt2(e.len)+' пог. м']);s.push(['Фасады',FAC[v.fac]+', '+colorName(FCOL,v.fcol).toLowerCase()+(v.fcol2&&v.fcol2!==v.fcol?' / '+colorName(FCOL,v.fcol2).toLowerCase():'')]);s.push(['Столешница',TOPM[v.top]+', '+colorName(TCOL,v.tcol).toLowerCase()]);s.push(['Фартук',apName(v)]);s.push(['Ручки',HND[v.hd]]);s.push(['Фурнитура',HW[v.hw]]);{const m=[...new Set(kit.flatMap(mechs))];if(m.length)s.push(['Механизмы',m.join(', ')])}s.push(['Модулей',String(kit.length)]);const t=kit.filter(o=>K[o.t].tech).map(o=>({sink:'мойка',oven:'духовка и варочная',dw:'посудомойка',hood:'вытяжка',fridge:'холодильник',tov:'духовка и СВЧ'}[K[o.t].tech]));if(t.length)s.push(['Под технику',[...new Set(t)].join(', ')])}
+ if(kit.length){s.push(['Планировка',layoutName(room,v,std)]);s.push(['Длина кухни',fmt2(e.len)+' пог. м']);s.push(['Фасады',FAC[v.fac]+', '+colorName(FCOL,v.fcol).toLowerCase()+(v.fcol2&&v.fcol2!==v.fcol?' / '+colorName(FCOL,v.fcol2).toLowerCase():'')]);s.push(['Столешница',TOPM[v.top]+', '+colorName(TCOL,v.tcol).toLowerCase()]);s.push(['Фартук',apName(v)]);s.push(['Ручки',HND[v.hd]]);s.push(['Фурнитура',HW[v.hw]]);{const m=[...new Set(kit.flatMap(mechs))];if(m.length)s.push(['Механизмы',m.join(', ')])}{const a=kit.find(isAn);if(a)s.push(['Антресоли',`над верхним рядом, ${fmt(size(a,std).h)} см`])}s.push(['Модулей',String(kit.length)]);const t=kit.filter(o=>K[o.t].tech).map(o=>({sink:'мойка',oven:'духовка и варочная',dw:'посудомойка',hood:'вытяжка',fridge:'холодильник',tov:'духовка и СВЧ'}[K[o.t].tech]));if(t.length)s.push(['Под технику',[...new Set(t)].join(', ')])}
  for(const o of wr){const z=size(o,std);{const n=fronts(o,std).filter(f=>f.kind==='door'||f.kind==='slide').length;s.push([K[o.t].n,`${fmt(o.w)} × ${fmt(z.h)} × ${fmt(z.d)} см, `+(n?`дверей ${n}`:'открытая система')])}}
  return s}
 export function layoutName(room,v,std){const ws=new Set(v.items.filter(o=>isLow(o)||isTall(o)).map(o=>backWall(o,room,std)).filter(x=>x!=null));const n=ws.size;return n>=3?'П-образная':n===2?'Угловая':n===1?'Прямая':v.items.some(isLow)?'Остров':'—'}
@@ -209,7 +213,9 @@ export const fmt2=n=>fmt(n,2);
 export function checks(room,v,std){const L=[],items=v.items,obs=room.obs||[],z=o=>foot(o,std),name=o=>K[o.t].n.toLowerCase();
  const lvl=o=>{const k=K[o.t].lv;return k==='low'?['l']:k==='up'?['u']:k==='obs'?['l','u']:['l','u']};
  const all=[...items,...obs];
- for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(!lvl(a).some(x=>lvl(b).includes(x)))continue;if(K[a.t].lv==='obs'&&K[b.t].lv==='obs')continue;
+ for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(!lvl(a).some(x=>lvl(b).includes(x)))continue;
+  // навесные друг над другом не мешают: сравниваем и по высоте
+  if(K[a.t].lv!=='obs'&&K[b.t].lv!=='obs'&&(isUp(a)||isUp(b))){const p=size(a,std),q=size(b,std);if(p.el+p.h<=q.el+.5||q.el+q.h<=p.el+.5)continue}if(K[a.t].lv==='obs'&&K[b.t].lv==='obs')continue;
   if(rects(a,std).some(p=>rects(b,std).some(q=>hitR(p,q,1)))){L.push({bad:1,t:`Пересекаются: ${name(a)} и ${name(b)}`,ids:[a.id,b.id]});if(L.length>6)break}}
  for(const op of room.ops){const st=wallStart(room,op.wall),u=U[op.wall],n=N[op.wall],a=[st[0]+u[0]*op.off,st[1]+u[1]*op.off],b=[st[0]+u[0]*(op.off+op.w),st[1]+u[1]*(op.off+op.w)];
   if(op.type==='door'){const zone=fromPts([[a[0],a[1]],[b[0]+n[0]*75,b[1]+n[1]*75]]);for(const o of items)if(!isUp(o)&&rects(o,std).some(q=>hitR(q,zone,1)))L.push({bad:1,t:`${K[o.t].n} закрывает дверной проём`,ids:[o.id]})}
@@ -251,6 +257,15 @@ export function freeSpans(room,w){const L=wallLen(room,w),st=wallStart(room,w),u
 // поставить модуль вдоль стены w с левым краем s
 export function placeAt(room,w,t,width,s,std,extra={}){const o={id:uid(),t,w:width,r:w,...extra},z=size(o,std),st=wallStart(room,w),u=U[w],n=N[w],c=s+width/2;
  const D=K[t].corner?width:z.d;o.x=R1(st[0]+u[0]*c+n[0]*D/2);o.y=R1(st[1]+u[1]*c+n[1]*D/2);return o}
+// ---------- антресоли: ряд над навесными, пеналами и холодильником до потолка
+const anTop=(l,std)=>Math.max(std.top+std.ap+std.uh,...l.map(o=>{const z=size(o,std);return z.el+z.h}));
+const anBase=o=>!isAn(o)&&o.t!=='hd'&&(isUp(o)||isTall(o));
+export function antresol(room,items,std){const l=items.filter(o=>anBase(o)&&backWall(o,room,std)!=null||o.t==='uc'),el=anTop(l,std),h=R1(Math.min(60,room.h-2-el));if(!l.length)return{err:'Сначала поставьте верхние шкафы'};if(h<20)return{err:'До потолка мало места: нужно хотя бы 22 см над шкафами'};
+ return{items:l.map(o=>({id:uid(),t:o.t==='uc'?'anc':o.w<30?'ufl':'an',w:o.w,r:o.r,x:o.x,y:o.y,d:size(o,std).d,h,el,of:o.id,...(o.cs?{cs:o.cs}:{})}))}}
+// антресоли едут вместе со своим шкафом; own — выделенные: сдвинутая отдельно антресоль отвязывается
+export function syncAn(room,items,std,own=[]){const A=items.filter(o=>o.of);if(!A.length)return;const by=new Map(items.map(o=>[o.id,o])),el=anTop(A.map(a=>by.get(a.of)).filter(Boolean),std);
+ for(const a of A){const p=by.get(a.of),drop=()=>items.splice(items.indexOf(a),1);if(!p||!anBase(p)||!!K[p.t].corner!==!!K[a.t].corner){drop();continue}const q={x:p.x,y:p.y,w:p.w,r:p.r,d:size(p,std).d,el,...(p.cs?{cs:p.cs}:{})};
+  if(own.includes(a.id)&&!own.includes(p.id)&&Object.keys(q).some(k=>q[k]!==a[k])){delete a.of;continue}Object.assign(a,q);if(!K[a.t].corner)a.t=a.w<30?'ufl':'an';a.h=R1(Math.min(a.h,room.h-2-el));if(a.h<15)drop()}}
 export function autoKitchen(room,opt,std){const items=[],L=w=>wallLen(room,w),win=w=>room.ops.find(o=>o.wall===w&&o.type!=='door');
  const main=opt.wall,walls=opt.lay==='line'?[main]:opt.lay==='L'?(opt.side==='R'?[main,(main+1)%4]:[(main+3)%4,main]):[(main+3)%4,main,(main+1)%4];
  // для каждой стены: отрезок, углы
