@@ -3,7 +3,7 @@ import {K,U,N,size,fronts,rects,isWr,along,placeAt} from './data.js';
 export const OPEN=Math.PI*.485; // дверца открывается до прямого угла, чтобы не заходить на соседнюю
 const RAD=Math.PI/180,MAX=87,TURN=[20,40,60,75,MAX],DRAW=45,T=2;
 // сколько у предмета дверец на одну сторону и можно ли перевесить петли
-export const oneLeaf=o=>{const k=K[o.t];if(k.fr==='fridge'||k.fr==='hood'||k.fr==='tfr')return true;if(k.fr==='doors'||k.fr==='tall')return(k.fr==='doors'&&o.doors||(o.w>=50?2:1))===1;return k.fr==='hinge'&&(o.doors??k.dn??2)===1};
+export const oneLeaf=o=>{const k=K[o.t];if(k.fr==='fridge')return o.ft!=='sbs'&&o.ft!=='fd';if(k.fr==='hood'||k.fr==='tfr')return true;if(k.fr==='doors'||k.fr==='tall')return(k.fr==='doors'&&o.doors||(o.w>=50?2:1))===1;return k.fr==='hinge'&&(o.doors??k.dn??2)===1};
 const poly=(p,d,w)=>{const n=[-d[1],d[0]];return[[p[0]-n[0]*T/2,p[1]-n[1]*T/2],[p[0]+d[0]*w-n[0]*T/2,p[1]+d[1]*w-n[1]*T/2],[p[0]+d[0]*w+n[0]*T/2,p[1]+d[1]*w+n[1]*T/2],[p[0]+n[0]*T/2,p[1]+n[1]*T/2]]};
 const box=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
 // створки предмета: высота и контур на плане при каждом угле; последний контур — открыто полностью
@@ -13,6 +13,7 @@ export function leaves(o,std){const k=K[o.t],z=size(o,std),W=o.w,D=k.corner?W:z.
  if(o.t==='bcr'&&o.m==='car')return out;// дверца уходит внутрь
  if(k.corner&&o.t==='bcr'&&o.m==='cdr'){const c=o.cs||1,e=c*W/2-c*z.d,b=-W/2+z.d;const q=[[e-c*36,b],[e,b],[e,b+36],[e-c*36,b+36]];out.push({y0:z.el,y1:z.el+z.h,st:[at(q)]});return out}
  if(k.corner){const c=o.cs||1,ex=c*W/2,w=W-z.d,y0=z.el,y1=z.el+z.h;swing([ex-c*W,-W/2+z.d],[c,0],[0,1],w,y0,y1);swing([ex-c*z.d,W/2],[0,-1],[-c,0],w,y0,y1,54);return out}
+ if(k.fr==='fridge'&&!oneLeaf(o)){const y=o.ft==='fd'?z.h*.4:0;for(const s of[-1,1])swing([s*W/2,D/2],[-s,0],[0,1],W/2,y,z.h);if(y)pull(-W/2+1,W/2-1,DRAW,0,y);return out}
  if(k.fr==='fridge'){const s=o.hs==='L'?-1:1;swing([s*W/2,D/2],[-s,0],[0,1],W,0,z.h);return out}
  for(const f of fronts(o,std)){const x0=-W/2+f.x,x1=x0+f.w,y0=z.el+f.y,y1=y0+f.h;
   if(f.kind==='drawer')pull(x0+1,x1-1,f.tb?85:DRAW,y0,y1);else if(f.kind==='panel')pull(x0+1,x1-1,Math.min(70,f.h),0,y0+8);else if(f.kind==='oven')pull(x0+1,x1-1,Math.min(48,f.h),y0,y0+8);

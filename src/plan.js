@@ -24,10 +24,10 @@ export function drawPlan(r,v,S,k,T,o={}){const std=o.std||STD;BASE=T.fl;let s=''
  const L=v.items.filter(isLow),UP=v.items.filter(isUp),TA=v.items.filter(q=>!isLow(q)&&!isUp(q));
  for(const it of r.obs||[]){const z=foot(it,std),c=o.selItem===it.id?T.acc:T.mu;if(it.t==='pipe'){const p=S(it.x,it.y);s+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(it.w/2*k)}" fill="${T.wall}" stroke="${c}" stroke-width="${o.selItem===it.id?2.4:1}"/>`}else s+=rect(z,`fill="${T.wall}" stroke="${c}" stroke-width="${o.selItem===it.id?2.4:1}"`)}
  const bad=new Set(o.bad||[]);
- const body=(it,lw=1.3)=>{const isSel=o.selItem===it.id,c=isSel?T.acc:bad.has(it.id)?T.rd:T.ln;return{c,sw:isSel?2.4:lw}};
+ const body=(it,lw=1.3)=>{const on=isSel(o,it),c=on?T.acc:bad.has(it.id)?T.rd:T.ln;return{c,sw:on?2.4:lw}};
  for(const it of [...TA,...L]){const kk=K[it.t],z=size(it,std),{c,sw}=body(it),n=N[it.r],u=U[it.r];
   const tops=isLow(it)?rects(it,std).map(q=>grow(q,it,kk.corner?4:60-z.d,std)):rects(it,std);
-  const fill=isLow(it)?mixc(tc,o.mini?70:42):it.t==='fr'?mixc('#c9ccd0',55):mixc(facCol(it,v),isWr(it)?40:55);
+  const fill=isLow(it)?mixc(tc,o.mini?70:42):it.t==='fr'?mixc(it.frc||'#c9ccd0',55):mixc(facCol(it,v),isWr(it)?40:55);
   if(kk.corner&&isLow(it)){const A=tops[0],B=tops[1];s+=rect(A,`fill="${fill}" stroke="none"`)+rect(B,`fill="${fill}" stroke="none"`);s+=cornerPath(it,S,std,60,`fill="none" stroke="${c}" stroke-width="${sw}"`)}
   else for(const q of tops)s+=rect(q,`fill="${fill}" stroke="${c}" stroke-width="${sw}"`);
   // фасадная линия
@@ -46,7 +46,7 @@ export function drawPlan(r,v,S,k,T,o={}){const std=o.std||STD;BASE=T.fl;let s=''
   else for(const q of rects(it,std))s+=rect(q,`fill="${o.mini?'none':mixc(facCol(it,v),14,'transparent')}" stroke="${c}" stroke-width="${sw}" stroke-dasharray="5 3"`);
   if((it.t==='uh'||it.t==='hd')&&!o.mini){const q=foot(it,std),a=S(q.x0,q.y0),b=S(q.x1,q.y1);s+=`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}M${f(a[0])} ${f(b[1])}L${f(b[0])} ${f(a[1])}" stroke="${c}" stroke-dasharray="4 3" opacity=".7"/>`}}
  return s}
-const isSel=(o,it)=>o.selItem===it.id;
+const isSel=(o,it)=>o.selItem===it.id||!!o.selIds?.includes(it.id);
 function grow(q,it,dd,std){const n=N[it.r];const r={...q};if(n[0]>0)r.x1+=dd;if(n[0]<0)r.x0-=dd;if(n[1]>0)r.y1+=dd;if(n[1]<0)r.y0-=dd;return r}
 function box(cx,cy,u,n,W,D,off){const c=[cx+n[0]*off,cy+n[1]*off];return[[-W/2,-D/2],[W/2,-D/2],[W/2,D/2],[-W/2,D/2]].map(([a,b])=>[c[0]+u[0]*a+n[0]*b,c[1]+u[1]*a+n[1]*b])}
 const poly=(q,S,a)=>`<path d="M${q.map(p=>S(...p).map(f).join(' ')).join('L')}Z" ${a}/>`;
@@ -73,8 +73,10 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
    for(const g of runs(r,v,std).filter(g=>g.wall===wi))s+=R(g.a,std.top,g.b,std.top+std.ap,`fill="url(#${id})" stroke="none"`)}}
  for(const op of r.ops.filter(q=>q.wall===wi)){const y0=op.type==='door'?0:op.sill,y1=y0+op.h;s+=R(op.off,y0,op.off+op.w,y1,`fill="${op.type==='door'?T.st:T.gl}" stroke="${T.ln}" stroke-width="1.2"`);if(op.type!=='door'){s+=ln(op.off+op.w/2,y0,op.off+op.w/2,y1,`stroke="${T.ln}"`)+R(op.off-4,y0-3,op.off+op.w+4,y0,`fill="${T.ln}"`)}else s+=ln(op.off+op.w-8,y1/2,op.off+op.w-8,y1/2+10,`stroke="${T.ln}" stroke-width="2"`)}
  const bad=new Set(o.bad||[]);
- for(const e of IT){const it=e.it,kk=K[it.t],z=size(it,std),sel=o.selItem===it.id,c=sel?T.acc:bad.has(it.id)?T.rd:T.ln,sw=sel?2.2:1.1,x0=e.a,x1=e.b,col=facCol(it,v);
-  if(it.t==='fr'){s+=R(x0+.5,0,x1-.5,z.h,`fill="${mixc('#c9ccd0',70)}" stroke="${c}" stroke-width="${sw}" rx="${f(3*k)}"`)+ln(x0+.5,z.h*.66,x1-.5,z.h*.66,`stroke="${c}"`)+ln(x0+5,z.h*.66+6,x0+5,z.h*.66+40,`stroke="${c}" stroke-width="2.4"`)+ln(x0+5,z.h*.66-6,x0+5,z.h*.66-46,`stroke="${c}" stroke-width="2.4"`);continue}
+ for(const e of IT){const it=e.it,kk=K[it.t],z=size(it,std),sel=isSel(o,it),c=sel?T.acc:bad.has(it.id)?T.rd:T.ln,sw=sel?2.2:1.1,x0=e.a,x1=e.b,col=facCol(it,v);
+  if(it.t==='fr'){const m=(x0+x1)/2,h=z.h,ft=it.ft||'two',C=`stroke="${c}"`,H=C+' stroke-width="2.4"';s+=R(x0+.5,0,x1-.5,h,`fill="${mixc(it.frc||'#c9ccd0',70)}" stroke="${c}" stroke-width="${sw}" rx="${f(3*k)}"`);
+   if(ft==='sbs'||ft==='fd'){const y=ft==='fd'?h*.4:0;s+=ln(m,y,m,h,C)+ln(m-4,y+(h-y)*.3,m-4,y+(h-y)*.75,H)+ln(m+4,y+(h-y)*.3,m+4,y+(h-y)*.75,H);if(y)s+=ln(x0+.5,y,x1-.5,y,C)+ln(x0+.5,y/2,x1-.5,y/2,C)+ln(x0+15,y-6,x1-15,y-6,H)+ln(x0+15,y/2-6,x1-15,y/2-6,H)}
+   else{const x=it.hs==='L'?x1-5:x0+5;s+=ft==='one'?ln(x,h*.4,x,h*.65,H):ln(x0+.5,h*.66,x1-.5,h*.66,C)+ln(x,h*.66+6,x,h*.66+40,H)+ln(x,h*.66-6,x,h*.66-46,H)}continue}
   if(it.t==='hd'){s+=`<path d="M${P(x0,z.el)}L${P(x1,z.el)}L${P(x1-8,z.el+14)}L${P((x0+x1)/2+12,z.el+20)}L${P((x0+x1)/2+12,H)}L${P((x0+x1)/2-12,H)}L${P((x0+x1)/2-12,z.el+20)}L${P(x0+8,z.el+14)}Z" fill="${mixc('#b9bec4',60)}" stroke="${c}" stroke-width="${sw}"/>`;continue}
   // корпус
   s+=R(x0,z.el,x1,z.el+z.h,`fill="${mixc(v.body,40)}" stroke="${c}" stroke-width="${sw}"`);
@@ -139,7 +141,7 @@ export function techElev(r,v,wi,w,h,std,nums){const L=wallLen(r,wi),IT=wallItems
  for(const e of IT){const n=nums.get(e.it.id),q=size(e.it,std);if(n)s+=badge(S((e.a+e.b)/2,0)[0],S(0,q.el+q.h*(isUp(e.it)?.5:isLow(e.it)?.42:.5))[1],n)}
  return wrapSVG(w,h,s)}
 // значок модуля для каталога
-export function icon(t){const k=K[t],st='var(--tx)',fl='color-mix(in srgb,var(--bl) 26%,transparent)';let s='';
+export function icon(t,ft){const k=K[t],st='var(--tx)',fl='color-mix(in srgb,var(--bl) 26%,transparent)';let s='';
  const R=(x,y,w,h,a='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="${fl}" stroke="${st}" stroke-width="1.2" ${a}/>`,L=(a)=>`<path d="${a}" stroke="${st}" stroke-width="1.1" fill="none"/>`;
  switch(k.fr){case'doors':s=R(4,7,22,17)+(k.lv==='up'?'':L('M4 21h22'))+L('M15 7v17')+(k.glass?'<rect x="7" y="10" width="5" height="11" fill="#bfe0f2" opacity=".8"/><rect x="18" y="10" width="5" height="11" fill="#bfe0f2" opacity=".8"/>':'')+(t==='bsk'?L('M12 7V3.5h6'):'');break;
   case'drawers':s=R(4,7,22,17)+L('M4 11h22M4 17h22M13 9h4M13 14h4M13 20h4');break;case'oven':s=R(4,7,22,17)+'<rect x="7" y="9" width="16" height="9" fill="#2b2c2f"/>'+L('M4 20h22');break;
@@ -148,7 +150,7 @@ export function icon(t){const k=K[t],st='var(--tx)',fl='color-mix(in srgb,var(--
   case'hood':s=R(4,5,22,10)+`<path d="M6 15h18l-2 5H8z" fill="#b9bec4" stroke="${st}" stroke-width="1"/>`;break;case'dome':s=`<path d="M13 3h4v9l7 4H6l7-4z" fill="#b9bec4" stroke="${st}" stroke-width="1"/>`;break;
   case'column':s=R(5,2,9,26)+L('M14 5h11v20H14M14 11h11M14 18h11M8 13v5');break;case'pocket':s=R(4,3,22,24)+L('M8 3v24M22 3v24M8 16h14')+'<rect x="11" y="10" width="5" height="6" fill="#2b2c2f"/>';break;case'table':s=R(4,9,18,16)+L('M4 13h22M26 13v12M4 19h18');break;case'tamb':s=R(5,6,20,18)+L('M5 9h20M5 12h20M5 15h20');break;
   case'open':s=R(4,7,22,17,'fill="none"')+L('M4 13h22M4 19h22');break;case'tall':s=R(9,2,12,26)+L('M9 14h12M15 2v26');break;case'tov':s=R(9,2,12,26)+'<rect x="11" y="9" width="8" height="5" fill="#2b2c2f"/><rect x="11" y="15" width="8" height="5" fill="#2b2c2f"/>';break;
-  case'tfr':s=R(9,2,12,26)+L('M9 11h12M19 5v4M19 13v6');break;case'fridge':s=`<rect x="9" y="2" width="12" height="26" rx="2" fill="#c9ccd0" stroke="${st}" stroke-width="1.2"/>`+L('M9 11h12M11 5v4M11 13v6');break;
+  case'tfr':s=R(9,2,12,26)+L('M9 11h12M19 5v4M19 13v6');break;case'fridge':{const w=ft==='sbs'||ft==='fd';s=`<rect x="${w?6:9}" y="${w?4:2}" width="${w?18:12}" height="${w?24:26}" rx="2" fill="#c9ccd0" stroke="${st}" stroke-width="1.2"/>`+L(ft==='one'?'M11 11v8':ft==='sbs'?'M15 4v24M13 11v9M17 11v9':ft==='fd'?'M15 4v14M6 18h18M6 23h18M13 9v5M17 9v5M12 20h6M12 25h6':'M9 11h12M11 5v4M11 13v6');break}
   case'slide':s=R(3,4,24,22)+'<rect x="4" y="5" width="11" height="20" fill="#cfdde6"/>'+L('M15 4v22');break;case'hinge':s=t==='wp'?R(10,3,10,24)+L('M17 13v4'):t==='wk'?R(4,7,22,19)+'<rect x="5" y="8" width="10" height="12" fill="#9fc3d9"/>'+L('M15 7v13M4 20h22'):R(4,4,22,22)+L('M11.300 4v22M18.700 4v22');break;
   case'walk':s=R(3,4,24,22,'fill="none"')+L('M11 4v22M19 4v22M4 9h7M5 11h5M19 12h8M19 18h8M11 18h8');break;case'hall':s=R(3,4,24,22)+L('M17 4v22M17 18h10M21 10h0')+'<circle cx="21" cy="10" r="1.2" fill="currentColor"/>';break}
  if(t==='btv')s='<rect x="6" y="3" width="18" height="11" rx="1" fill="#2b2c2f"/>'+R(3,16,24,10)+L('M15 16v10');if(t==='wb')s+=L('M2 3v24M28 3v24');if(t==='wcr')s=`<path d="M3 4h24v7H11v15H3z" fill="${fl}" stroke="${st}" stroke-width="1.2"/>`+L('M7 7h6');

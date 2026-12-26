@@ -65,9 +65,9 @@ export class Viewer{
   this.mode='day';this.view='eye';this.open=0;this.openT=0;this.w=this.h=0;this.walls=[];this.anim=[];this.gaps=[];this.pick=[];this.sel=null;this.onPick=null;this.onDrag=null;
   // касание предмета в 3D выделяет его
   let d0=null,dg=null;this.el.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:Date.now()};if(dg||!e.isPrimary||!this.selId||!this.onDrag)return;
-   const h=this.hit(e);if(h?.id!==this.selId)return;dg={id:h.id,p:e.pointerId,at:this.spot(e)};this.C.enabled=false;this.el.setPointerCapture?.(e.pointerId)},true);
+   const h=this.hit(e);if(!h?.id||![].concat(this.selId).includes(h.id))return;dg={id:h.id,p:e.pointerId,at:this.spot(e)};this.C.enabled=false;this.el.setPointerCapture?.(e.pointerId)},true);
   // выделенный предмет едет за пальцем, остальное пересобирается, когда его отпустят
-  this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));this.place(dg.id)});
+  this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));for(const id of[].concat(this.selId||dg.id))this.place(id)});
   const end=e=>{if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
   this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const h=this.hit(e);this.onPick?.(h?.id||null,h?.part)})}
  ray(e){const b=this.el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.cam);return rc}
@@ -159,7 +159,7 @@ export class Viewer{
  item(it,add){const k=K[it.t];if(k.lv==='obs')return;const std=this.std,m=this.m,z=size(it,std),f=foot(it,std),g=new THREE.Group;g.position.set((f.x0+f.x1)/2*M,0,(f.y0+f.y1)/2*M);g.rotation.y=-it.r*PI/2;g.userData.id=it.id;this.W.add(g);
   const Wd=it.w*M,D=(k.corner?it.w:z.d)*M,dd=z.d*M,el=z.el*M,h=z.h*M,pl=(isLow(it)||isTall(it))&&it.t!=='fr'?plinth(std)*M:0,t=.016,up=isUp(it),cu=facCol(it,this.v),fm=it.fc&&cu===it.fc?m.own(cu):up?m.fac2:m.fac;
   const A=(geo,mat,x,y,zz,par=g,sh=true)=>add(geo,mat,x,y,zz,par,sh);
-  if(it.t==='fr')return this.fridge(g,Wd,dd,h,A,it.hs==='L'?-1:1);
+  if(it.t==='fr')return this.fridge(g,Wd,dd,h,A,it.hs==='L'?-1:1,it);
   if(it.t==='hd')return this.dome(g,Wd,dd,el,A);
   if(k.corner)return this.corner(it,g,Wd,dd,el,h,pl,A,fm);
   const zb=-D/2,zf=D/2-.019;// спина и плоскость за фасадом
@@ -269,8 +269,11 @@ export class Viewer{
    const rl=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,Wd-dep-.02,12),m.chrome);rl.rotation.z=PI/2;rl.position.set(ex-c*(dep+(Wd-dep)/2),ch-.38,zb+dep/2);g.add(rl);
    const cols=[0xd8d2c6,0x5d6a7a,0xa9a096,0x2f3640];for(let k=0;k<Math.floor((Wd-dep)/.1);k++){const cl=new THREE.Mesh(rbox(.012,.9,dep*.8,.006),new THREE.MeshStandardMaterial({color:cols[k%4],roughness:.9}));cl.position.set(ex-c*(dep+.06+k*.1),ch-.86,zb+dep/2);g.add(cl)}
    for(let yy=.4;yy<ch-.5;yy+=.38)A(bx(dep-.03,t,Wd-dep-.03),m.body,ex-c*dep/2,yy,zb+dep+(Wd-dep)/2)}}
- fridge(g,Wd,dd,h,A,s=1){const m=this.m,zf=dd/2;A(rbox(Wd-.01,h-.02,dd-.06,.02),m.steel,0,h/2+.01,-.03);const a=h*.35,t=.05;
-  for(const[yy,hh]of[[h-a/2-.01,a-.02],[(h-a)/2,h-a-.03]]){const p=new THREE.Group;p.position.set(s*(Wd/2-.005),yy,zf-t);g.add(p);const d=new THREE.Mesh(rbox(Wd-.012,hh,t,.012),m.steel);d.position.set(-s*(Wd-.012)/2,0,t/2);d.castShadow=true;p.add(d);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,Math.min(.3,hh*.5),12),m.chrome);hd.position.set(s*(-Wd+.05),0,t+.025);hd.castShadow=true;p.add(hd);this.anim.push({o:p,k:'rot',ax:'y',max:s*OPEN})}
+ fridge(g,Wd,dd,h,A,s0=1,it={}){const m=this.m,zf=dd/2,ft=it.ft||'two',c=it.frc,mt=c&&c!=='#c9cdd1'?new THREE.MeshPhysicalMaterial({color:new THREE.Color(c),roughness:.28,clearcoat:.5}):m.steel;A(rbox(Wd-.01,h-.02,dd-.06,.02),mt,0,h/2+.01,-.03);const a=h*.35,t=.05,lo=h*.4;
+  // двери: центр по высоте, высота, сторона петель, ширина
+  const L=ft==='one'?[[h/2,h-.03,s0,Wd]]:ft==='sbs'?[-1,1].map(q=>[h/2,h-.03,q,Wd/2]):ft==='fd'?[-1,1].map(q=>[lo+(h-lo)/2-.005,h-lo-.02,q,Wd/2]):[[h-a/2-.01,a-.02,s0,Wd],[(h-a)/2,h-a-.03,s0,Wd]];
+  if(ft==='fd')for(const i of[0,1]){const hh=(lo-.02)/2,p=new THREE.Group,y=.012+hh*(i+.5);p.position.set(0,y,zf-t/2);g.add(p);A(rbox(Wd-.012,hh-.008,t,.012),mt,0,0,0,p);const hd=A(new THREE.CylinderGeometry(.008,.008,Wd*.7,12),m.chrome,0,hh/2-.05,t/2+.025,p);hd.rotation.z=PI/2;A(bx(Wd-.1,hh-.08,.4),m.white,0,-.02,-.22,p);this.anim.push({o:p,k:'pos',ax:'z',base:zf-t/2,max:.38})}
+  for(const[yy,hh,s,w]of L){const p=new THREE.Group;p.position.set(s*(Wd/2-.005),yy,zf-t);g.add(p);const d=new THREE.Mesh(rbox(w-.01,hh,t,.012),mt);d.position.set(-s*(w-.01)/2,0,t/2);d.castShadow=true;p.add(d);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,Math.min(w<Wd?.7:.3,hh*.5),12),m.chrome);hd.position.set(s*(-w+.05),0,t+.025);hd.castShadow=true;p.add(hd);this.anim.push({o:p,k:'rot',ax:'y',max:s*OPEN})}
   A(bx(Wd-.06,h-.12,.01),m.white,0,h/2,zf-.07)}
  dome(g,Wd,dd,el,A){const m=this.m,H=this.H,c=new THREE.Mesh(new THREE.CylinderGeometry(.13,Wd*.62,.16,4,1),m.steel);c.rotation.y=PI/4;c.scale.set(1,1,dd/Wd*1.1);c.position.set(0,el+.08,-dd/2+dd/2);c.castShadow=true;g.add(c);
   A(bx(Wd,.03,dd),m.steel,0,el+.015,0);A(bx(.24,Math.max(.1,H-el-.16),.2),m.steel,0,el+.16+(H-el-.16)/2,-dd/2+.1)}
@@ -334,7 +337,8 @@ export class Viewer{
     const fz=q.d*M*.55,px=x+n[0]*fz,pz=z+n[1]*fz;if(this.lite){const pl=new THREE.PointLight(0xffe2bd,1.1*Math.min(2.5,len),Math.max(.9,len*.7),2);pl.position.set(px,q.el-.05,pz);W.add(pl)}
     else{const ra=new THREE.RectAreaLight(0xfff0dc,6,len,.05);ra.position.set(px,q.el-.01,pz);ra.lookAt(px,0,pz);W.add(ra)}}}
   if(eve){const tone=new THREE.PointLight(0xffe2c0,.35,0,2);tone.position.set(c[0],1.2,c[1]);W.add(tone)}}
- highlight(){this.W.traverse(o=>{if(o.userData.selbox)o.removeFromParent()});const id=this.selId;if(!id)return;let g=null;this.W.traverse(o=>{if(o.userData.id===id&&!g)g=o});if(!g)return;const b=new THREE.Box3().setFromObject(g),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+ highlight(){for(const o of this.W.children.filter(o=>o.userData.selbox))o.removeFromParent();const ids=[].concat(this.selId||[]);for(const id of ids){let g=null;this.W.traverse(o=>{if(o.userData.id===id&&!g)g=o});if(g)this.box(g)}}
+ box(g){const b=new THREE.Box3().setFromObject(g),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.x+.02,s.y+.02,s.z+.02)),new THREE.LineBasicMaterial({color:0xeda041,depthTest:false,transparent:true,opacity:.95}));l.position.copy(c);l.renderOrder=9;l.userData.selbox=1;this.W.add(l)}
  select(id){this.selId=id;this.highlight();this.draw()}
 }

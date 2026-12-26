@@ -254,6 +254,9 @@ export function autoKitchen(room,opt,std){const items=[],L=w=>wallLen(room,w),wi
   let pick=sp[0];if(hasL&&!hasR)pick=sp[0];else if(hasR&&!hasL)pick=sp[sp.length-1];else pick=sp.reduce((a,b)=>b[1]-b[0]>a[1]-a[0]?b:a);
   if(hasL&&pick[0]>1)pick=sp[0];if(hasR&&pick[1]<L(w)-1)pick=sp[sp.length-1];
   seg[w]={a:pick[0]+(hasL?0:0),b:pick[1],cl:hasL&&pick[0]<1,cr:hasR&&pick[1]>L(w)-1}}
+ // длина, которую просит человек: считаем от угла, а у прямой кухни от выбранного места
+ const cut=(w,len,from)=>{const g=seg[w];if(!g||!(len>0)||g.b-g.a<=len)return;if(from==='L')g.b=g.a+len;else if(from==='R')g.a=g.b-len;else{const o=win(w),c=o?o.off+o.w/2:(g.a+g.b)/2;g.a=Math.max(g.a,Math.min(g.b-len,Math.round(c-len/2)));g.b=g.a+len}};
+ if(walls.length===1)cut(main,opt.len,opt.at);else if(walls.length===2){cut(walls[0],opt.len,'R');cut(walls[1],opt.len2,'L')}else{cut(walls[0],opt.len2,'R');cut(walls[2],opt.len2,'L')}
  const lows=[],ups=[];
  // углы: угловой модуль ставим на стене слева от угла (на предыдущей по часовой)
  for(let i=0;i<walls.length-1;i++){const a=walls[i],b=walls[i+1];if(!seg[a]?.cr||!seg[b]?.cl)continue;
@@ -261,7 +264,7 @@ export function autoKitchen(room,opt,std){const items=[],L=w=>wallLen(room,w),wi
   if(opt.up){ups.push(placeAt(room,a,'uc',60,L(a)-60,std,{cs:1}));seg[a].ub=L(a)-60;seg[b].ua=60}}
  // план по стенам: что куда
  const sinkWall=walls.find(w=>win(w)&&seg[w])??(walls.length===3?main:walls[0]),hobWall=walls.length===1?main:walls.length===2?walls.find(w=>w!==sinkWall)??main:walls.find(w=>w!==sinkWall&&w!==walls[walls.length-1])??(walls[0]===sinkWall?walls[walls.length-1]:walls[0]);
- const frWall=walls.length===1?main:walls.find(w=>w!==sinkWall&&w!==hobWall)??hobWall;
+ const frWall=walls.length===1?main:opt.frS&&seg[sinkWall]?sinkWall:walls.find(w=>w!==sinkWall&&w!==hobWall)??hobWall;
  const plan={};for(const w of walls)if(seg[w])plan[w]=[];
  const put=(w,t,width,ex={})=>plan[w]?.push({t,w:width,ex});
  // холодильник и пенал у дальнего от угла края
@@ -280,6 +283,8 @@ export function autoKitchen(room,opt,std){const items=[],L=w=>wallLen(room,w),wi
   // мойка под окном: если на стене окно, двигаем к нему
   // не влезает: убираем по очереди посудомойку, пенал духовки, запас столешницы, холодильник
   const need=()=>seq.reduce((s,p)=>s+(p.fixed?p.w:p.min),0);
+  // тесная кухня: сначала ужимаем запасы, мойку и посудомойку, и только потом убираем технику
+  if(opt.tight&&need()>len){seq.forEach(p=>{if(p.gap)p.min=p.tight??0;if(p.sink)p.w=60});if(need()>len)seq.forEach(p=>{if(p.t==='bdw')p.w=45})}
   if(need()>len)seq=seq.filter(p=>p.t!=='bdw');
   if(need()>len&&seq.some(p=>p.t==='tov')){seq=seq.filter(p=>p.t!=='tov');const h=seq.find(p=>p.hob);if(h){h.t='bov';h.ex={}}}
   if(need()>len)seq.forEach(p=>{if(p.gap)p.min=0});
