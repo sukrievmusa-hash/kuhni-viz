@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Ключ и пароль берутся из переменных среды, в репозитории их нет.
+def ks = System.getenv('KUHNI_KEYSTORE')
+
+android {
+    namespace 'kz.kuhni3d.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kz.kuhni3d.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (ks) upload {
+            storeFile file(ks)
+            storePassword System.getenv('KUHNI_KEYSTORE_PASS')
+            keyAlias 'upload'
+            keyPassword System.getenv('KUHNI_KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (ks) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
