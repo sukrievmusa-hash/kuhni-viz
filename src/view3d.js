@@ -54,6 +54,7 @@ let GLOW=null;function glowTex(){if(GLOW)return GLOW;const c=document.createElem
 const G=new Map;const rbox=(w,h,d,r=.0025)=>{const k=[w,h,d,r].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2.2,h/2.2,d/2.2)));return G.get(k)};
 const bx=(w,h,d)=>{const k='b'+[w,h,d].map(x=>x.toFixed(4)).join();if(!G.has(k))G.set(k,new THREE.BoxGeometry(w,h,d));return G.get(k)};
 const tex=(t,rx,ry)=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(rx,ry);return c};
+const HOLD=250,TAU=70;// мс: сколько держать палец, чтобы взять предмет; за сколько камера догоняет палец
 export class Viewer{
  constructor(){textures();this.lite=innerWidth<900||matchMedia('(pointer:coarse)').matches;this.el=document.createElement('canvas');this.el.className='gl';
   const R=this.R=new THREE.WebGLRenderer({canvas:this.el,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
@@ -64,40 +65,62 @@ export class Viewer{
   this.C.addEventListener('change',()=>this.draw());this.C.addEventListener('start',()=>{this.moving=1});this.C.addEventListener('end',()=>{this.moving=0;this.draw()});
   this.mode='day';this.view='eye';this.open=0;this.openT=0;this.w=this.h=0;this.walls=[];this.anim=[];this.gaps=[];this.pick=[];this.sel=null;this.onPick=null;this.onDrag=null;
   // касание предмета в 3D выделяет его
-  let d0=null,dg=null;this.el.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:Date.now()};if(dg||!e.isPrimary||!this.selId||!this.onDrag)return;
-   const h=this.hit(e);if(!h?.id||![].concat(this.selId).includes(h.id))return;dg={id:h.id,p:e.pointerId,at:this.spot(e)};this.C.enabled=false;this.el.setPointerCapture?.(e.pointerId)},true);
+  // пальцем: провёл сразу — поворот камеры, задержал на выделенном предмете — двигается предмет; мышью предмет берётся сразу
+  let d0=null,dg=null,hold=0,multi=false;const tp=new Set,C=this.C,grab=(id,p,at)=>{dg={id,p,at};C.enabled=false;this.el.setPointerCapture?.(p)};
+  this.el.addEventListener('pointerdown',e=>{clearTimeout(hold);const touch=e.pointerType==='touch';
+   // первый палец: забываем касания, конец которых браузер не прислал, иначе камера считает их вторым пальцем
+   if(e.isPrimary){tp.clear();multi=false;C.touches.ONE=THREE.TOUCH.ROTATE;if(touch&&C._pointers.length){C._pointers.length=0;C._pointerPositions={}}if(dg){dg=null;C.enabled=true}}
+   tp.add(e.pointerId);if(tp.size>1){multi=true;return}
+   d0={x:e.clientX,y:e.clientY,t:Date.now()};if(e.button||!this.selId||!this.onDrag)return;
+   const h=this.hit(e);if(!h?.id||![].concat(this.selId).includes(h.id))return;const at=this.spot(e);if(!touch)return grab(h.id,e.pointerId,at);
+   hold=setTimeout(()=>{grab(h.id,e.pointerId,at);navigator.vibrate?.(15)},HOLD)},true);
+  this.el.addEventListener('pointermove',e=>{if(d0&&!dg&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6)clearTimeout(hold)});
   // выделенный предмет едет за пальцем, остальное пересобирается, когда его отпустят
   this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));for(const id of[].concat(this.selId||dg.id))this.place(id)});
-  const end=e=>{if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
-  this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const h=this.hit(e);this.onPick?.(h?.id||null,h?.part)})}
+  const end=e=>{clearTimeout(hold);tp.delete(e.pointerId);if(tp.size)C.touches.ONE=null;if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
+  this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||multi||e.button||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const h=this.hit(e);this.onPick?.(h?.id||null,h?.part)})}
  ray(e){const b=this.el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.cam);return rc}
  hit(e){for(const h of this.ray(e).intersectObjects(this.W.children,true)){const q=h.object.userData;if(!h.object.visible||q.wall&&!q.part||q.selbox||h.object.material?.colorWrite===false)continue;if(q.part)return{part:q.part};let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o)return{id:o.userData.id};if(h.object.userData.solid)return null}return null}
  // куда смотрит палец: стена и расстояние от её начала, точка на полу; всё в см
  spot(e){const{origin:a,direction:d}=this.ray(e).ray,r=this.r;let wall=null,best=1e9;for(let i=0;i<4;i++){const n=N[i],u=U[i],st=wallStart(r,i),k=d.x*n[0]+d.z*n[1];if(k>-1e-4)continue;const t=((st[0]*M-a.x)*n[0]+(st[1]*M-a.z)*n[1])/k,s=((a.x+d.x*t)/M-st[0])*u[0]+((a.z+d.z*t)/M-st[1])*u[1];if(t>0&&t<best&&s>-1&&s<wallLen(r,i)+1){best=t;wall={wall:i,s}}}
   const t=d.y<-1e-3?-a.y/d.y:0;return{wall,floor:t>0?[(a.x+d.x*t)/M,(a.z+d.z*t)/M]:null}}
  place(id){const it=this.v.items.find(o=>o.id===id);if(!it)return;const f=foot(it,this.std);this.W.traverse(o=>{if(o.userData.id===id&&o.isGroup){o.position.set((f.x0+f.x1)/2*M,0,(f.y0+f.y1)/2*M);o.rotation.y=-it.r*PI/2}});this.R.shadowMap.needsUpdate=true;this.highlight();this.draw()}
- size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.5:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;this.cam.fov=w<h?68:52;this.cam.updateProjectionMatrix();this.draw()}
- draw(){if(this.q)return;this.q=requestAnimationFrame(()=>{this.q=0;this.frame()})}
- frame(){if(!this.w)return;if(this.busy){setTimeout(()=>this.draw(),60);return}const ch=this.C.update();let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}
-  this.hideWalls();this.R.render(this.S,this.cam);this.onFrame?.();if(ch||an||this.moving)this.draw()}
+ size(w,h,dpr=Math.min(window.devicePixelRatio||1,innerWidth<900?1.5:2)){if(w<2||h<2||(w===this.w&&h===this.h&&dpr===this.dpr))return;this.w=w;this.h=h;this.dpr=dpr;this.R.setPixelRatio(this.low?this.lowPx():dpr);this.R.setSize(w,h,false);this.cam.aspect=w/h;
+  // угол обзора меняется плавно: карточка шкафа снизу не дёргает картинку
+  this.cam.fov=68-16*Math.max(0,Math.min(1,(w/h-.7)/.6));this.cam.updateProjectionMatrix();
+  // смена размера стирает холст, рисуем сразу, чтобы он не мигал
+  if(this.r)this.now();this.draw()}
+ lowPx(){return Math.max(1,this.dpr*.67)}
+ // камера не уезжает дальше комнаты: цель и камера сдвигаются вместе
+ step(){const ch=this.C.update();if(!this.r)return ch;const t=this.C.target,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),x=cl(t.x,0,this.r.w*M)-t.x,y=cl(t.y,.1,this.r.h*M)-t.y,z=cl(t.z,0,this.r.l*M)-t.z;if(x||y||z){t.x+=x;t.y+=y;t.z+=z;const p=this.cam.position;p.x+=x;p.y+=y;p.z+=z;this.cam.updateMatrixWorld()}return ch}
+ draw(){if(this.q)return;this.q=requestAnimationFrame(t=>{this.q=0;this.frame(t)})}
+ frame(now=performance.now()){if(!this.w)return;if(this.busy){this.last=0;setTimeout(()=>this.draw(),30);return}
+  // догоняем палец за одно и то же время при любой частоте кадров; на слабом телефоне в движении рисуем чуть грубее
+  const dt=this.last?Math.min(200,now-this.last):16;if(this.last)this.avg=(this.avg||16)*.8+dt*.2;this.C.dampingFactor=1-Math.exp(-Math.max(1,dt)/TAU);
+  const ch=this.step(),low=!!(this.moving||ch)&&this.dpr>1&&this.avg>(this.low?18:30);if(low!==!!this.low&&(low||!this.moving&&!ch)){this.low=low;this.R.setPixelRatio(low?this.lowPx():this.dpr)}
+  let an=false;if(Math.abs(this.open-this.openT)>.002){this.open+=(this.openT-this.open)*.16;if(Math.abs(this.open-this.openT)<.003)this.open=this.openT;this.applyOpen();an=true}
+  this.hideWalls();this.R.render(this.S,this.cam);this.onFrame?.();const go=ch||an||this.moving;this.last=go?now:0;if(go)this.draw()}
  // точки для подписей размеров выделенного предмета: [x, y] на экране
  dims(id){let g=null;const it=this.v?.items.find(o=>o.id===id);if(!it||!this.w)return null;this.W.traverse(o=>{if(o.userData.id===id&&!g&&o.isGroup)g=o});if(!g)return null;const z=size(it,this.std),c=K[it.t].corner,W=it.w*M/2,D=(c?it.w:z.d)*M/2,y0=z.el*M,y1=(z.el+z.h)*M;
   this.cam.updateMatrixWorld();g.updateWorldMatrix(true,false);const P=(x,y,zz)=>{const q=new THREE.Vector3(x,y,zz).applyMatrix4(g.matrixWorld).project(this.cam);return q.z<1&&Math.abs(q.x)<.98&&Math.abs(q.y)<.98?[(q.x+1)/2*this.w,(1-q.y)/2*this.h]:null};
   return{w:P(0,y1,D),h:P(W,(y0+y1)/2,D),d:P(-W,y1,0),z}}
- now(){this.C.update();this.hideWalls();this.R.render(this.S,this.cam)}
+ // виден ли предмет: центр в кадре
+ seen(id){const g=this.W.children.find(o=>o.isGroup&&o.userData.id===id);if(!g)return false;const q=new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3).project(this.cam);return q.z<1&&Math.abs(q.x)<1&&Math.abs(q.y)<1}
+ now(){this.step();this.hideWalls();this.R.render(this.S,this.cam)}
  hideWalls(){const p=this.cam.position;for(const w of this.walls){const out=(p.x-w.c.x)*w.n.x+(p.z-w.c.z)*w.n.z<-.02,hide=out&&!w.always;for(const m of w.ms){m.material.colorWrite=!hide;m.material.depthWrite=!hide;if(m.userData.cap)m.visible=!hide}for(const m of w.vis)m.visible=!hide}
   if(this.ceil)this.ceil.visible=p.y<this.H-.02&&this.view!=='top';const hi=p.y>this.H;for(const w of this.walls)for(const m of w.vis)if(m.userData.sky&&hi)m.visible=false}
  showWalls(){for(const w of this.walls){for(const m of w.ms){m.material.colorWrite=true;m.material.depthWrite=true;if(m.userData.cap)m.visible=true}for(const m of w.vis)m.visible=true}}
  setOpen(v,now){this.openT=v?1:0;if(now){this.open=this.openT;this.applyOpen()}this.R.shadowMap.needsUpdate=true;this.draw()}
  applyOpen(){const t=this.open,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;for(const a of this.anim){const q=a.w?Math.max(0,Math.min(1,(e-a.w[0])/(a.w[1]-a.w[0]))):e;if(a.k==='rot')a.o.rotation[a.ax]=a.max*q;else if(a.k==='scl')a.o.scale[a.ax]=1+(a.max-1)*q;else a.o.position[a.ax]=a.base+a.max*q}for(const g of this.gaps||[])g.visible=t<.02;this.R.shadowMap.needsUpdate=true}
- clear(){this.W.traverse(o=>{if(o.isReflector){o.dispose?.();return}if(o.material&&!o.material.shared){const m=o.material;for(const k of['map'])m[k]?.userData?.own&&m[k].dispose();m.dispose()}if(o.isLight&&o.dispose)o.dispose()});this.W.clear();this.walls=[];this.anim=[];this.gaps=[];this.ceil=null}
- set(r,v,std,o={}){this.r=r;this.v=v;this.std=std||STD;this.selId=o.sel||null;this.build();const key=r.id+'|'+r.w+'|'+r.l+'|'+this.view+'|'+(v.items.length>0);if(this.key!==key||o.reframe){this.key=key;this.preset(this.view,o.wall)}this.R.shadowMap.needsUpdate=true;
+ // материалы убираем после сборки новой сцены: шейдеры остаются в памяти и картинка не замирает
+ clear(){const old=this.old??=[];this.W.traverse(o=>{if(o.isReflector){o.dispose?.();return}if(o.material&&!o.material.shared){const m=o.material;for(const k of['map'])m[k]?.userData?.own&&old.push(m[k]);old.push(m)}if(o.isLight&&o.dispose)o.dispose()});this.W.clear();this.walls=[];this.anim=[];this.gaps=[];this.ceil=null}
+ set(r,v,std,o={}){this.r=r;this.v=v;this.std=std||STD;this.selId=o.sel||null;this.build();const key=r.id+'|'+r.w+'|'+r.l+'|'+this.view;if(this.key!==key||o.reframe){this.key=key;this.preset(this.view,o.wall)}this.R.shadowMap.needsUpdate=true;
   // шейдеры собираем в фоне, чтобы смена дня и вечера не подвешивала телефон
-  const t=this.ct=(this.ct||0)+1;if(this.R.compileAsync){this.busy=1;this.R.compileAsync(this.S,this.cam).catch(()=>{}).then(()=>{if(t===this.ct){this.busy=0;this.draw()}})}this.draw()}
+  const t=this.ct=(this.ct||0)+1,old=this.old;this.old=null;const free=()=>old?.forEach(m=>m.dispose());if(this.R.compileAsync){this.busy=1;this.R.compileAsync(this.S,this.cam).catch(()=>{}).then(()=>{free();if(t===this.ct){this.busy=0;this.draw()}})}else free();this.draw()}
  // ---------- ракурсы
  focus(){const r=this.r,v=this.v,its=v.items.filter(o=>K[o.t].lv!=='obs');if(!its.length)return{c:[r.w/2,r.l/2],n:[0,-1],b:{x0:0,y0:0,x1:r.w,y1:r.l}};let b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9},n=[0,0];
   for(const o of its){const f=foot(o,this.std);b={x0:Math.min(b.x0,f.x0),y0:Math.min(b.y0,f.y0),x1:Math.max(b.x1,f.x1),y1:Math.max(b.y1,f.y1)};const q=N[o.r];n[0]+=q[0]*o.w;n[1]+=q[1]*o.w}const l=Math.hypot(...n)||1;return{c:[(b.x0+b.x1)/2,(b.y0+b.y1)/2],n:[n[0]/l,n[1]/l],b}}
- preset(name,wall){this.view=name;const r=this.r,H=r.h*M,T=this.C.target,F=this.focus(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),W=r.w*M,L=r.l*M;
+ preset(name,wall){this.view=name;this.C._sphericalDelta.set(0,0,0);this.C._panOffset.set(0,0,0);const r=this.r,H=r.h*M,T=this.C.target,F=this.focus(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),W=r.w*M,L=r.l*M;
   if(name==='top'){const c=[r.w/2*M,r.l/2*M],R=Math.max(W,L);this.cam.position.set(c[0]+R*.55,H+R*1.05,c[1]+R*1.05);T.set(c[0],.6,c[1])}
   else if(name==='front'){const wi=wall??this.mainWall(),Lw=wallLen(r,wi)*M,st=wallStart(r,wi),u=U[wi],n=N[wi],c=[st[0]*M+u[0]*Lw/2,st[1]*M+u[1]*Lw/2],fov=this.cam.fov*PI/180,hf=2*Math.atan(Math.tan(fov/2)*this.cam.aspect),d=Math.max((Lw*.55)/Math.tan(hf/2),(H*.55)/Math.tan(fov/2));
    this.cam.position.set(c[0]+n[0]*d,1.35,c[1]+n[1]*d);T.set(c[0],1.25,c[1])}
