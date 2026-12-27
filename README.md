@@ -18,6 +18,7 @@ node build.mjs
 cp -r dist/. .
 node test/cut.mjs
 node test/antresol.mjs
+node test/fit.mjs
 ```
 
 ## Казахский язык

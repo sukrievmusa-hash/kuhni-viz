@@ -1,6 +1,6 @@
 import * as D from './data.js';
 import * as P from './plan.js';
-import {Viewer} from './view3d.js';
+import {Viewer} from './view3d.js';import * as F from './fit.js';
 import {makePDF} from './pdf.js';
 import {shopModal,shopPages} from './shop.js';
 import {ASK,LAYN,layouts,pickStyle,material,island,dice} from './smart.js';
@@ -55,6 +55,9 @@ function save(){cur&&(cur.updated=Date.now());$('.dot')?.classList.add('busy');c
 addEventListener('pagehide',()=>{if(!PUB)store.set(DB)});
 const push=()=>{S.redo=[];S.hist.push(JSON.stringify(cur));if(S.hist.length>60)S.hist.shift()};
 function commit(fn){push();fn();save();refresh()}
+// правка мебели: если шкафы зайдут друг на друга, ничего не меняем. fns — способы по порядку, подходит первый без пересечений
+const NOFIT='Здесь занято: шкафы не могут стоять друг на друге';
+function fitCommit(fns,msg=NOFIT){const v=vr(),sd=std(),old=JSON.stringify(v.items),was=F.pairs(v.items,sd),redo=S.redo;for(const fn of[].concat(fns)){push();fn();D.syncAn(room(),vr().items,sd,S.sel?.ids||[S.sel?.id]);if(!F.worse(was,vr().items,sd)){save();refresh();return true}S.hist.pop();v.items=JSON.parse(old)}S.redo=redo;refresh();toast(msg);return false}
 const undo=()=>step(S.hist,S.redo),redo=()=>step(S.redo,S.hist);
 function step(from,to){if(!from.length)return;to.push(JSON.stringify(cur));const o=JSON.parse(from.pop()),i=DB.projects.indexOf(cur);cur=DB.projects[i]=o;S.sel=null;if(!cur.rooms.some(r=>r.id===S.room))S.room=cur.rooms[0].id;save();refresh()}
 let tt;function toast(s){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.append(t)}t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
@@ -166,7 +169,7 @@ function bindPlan(){const svg=$('#svg'),ptr=new Map;let g=null;const pos=e=>{con
   if(g.pinch){if(ptr.size<2)return;const[a,b]=[...ptr.values()],c=[(a[0]+b[0])/2,(a[1]+b[1])/2],k=Math.max(.05,Math.min(12,g.vp.k*dist(a,b)/(g.d||1))),f=k/g.vp.k;S.vp={k,ox:c[0]-(g.c[0]-g.vp.ox)*f,oy:c[1]-(g.c[1]-g.vp.oy)*f};plan();return}
   if(!g.moved&&dist(m,g.s)<6)return;if(!g.moved){g.moved=1;if(g.drag)push()}
   if(g.drag){g.drag(inv(...m));plan()}else{S.vp={k:S.vp.k,ox:g.vp.ox+m[0]-g.s[0],oy:g.vp.oy+m[1]-g.s[1]};plan()}});
- const up=e=>{if(!ptr.delete(e.pointerId))return;if(!g||g.pinch){if(!ptr.size)g=null;return}const q=g;g=null;S.guides=[];if(e.type==='pointercancel'){plan();return}if(q.moved){if(q.drag){save()}refresh()}else q.tap?.()};
+ const up=e=>{if(!ptr.delete(e.pointerId))return;if(!g||g.pinch){if(!ptr.size)g=null;return}const q=g;g=null;S.guides=[];if(e.type==='pointercancel'){plan();return}if(q.moved){if(q.drag){save()}refresh();dropEnd()}else q.tap?.()};
  svg.addEventListener('mousedown',e=>e.preventDefault());svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),pos(e))},{passive:false})}
 function zoom(f,c=[S.pw/2,S.ph/2]){if(!S.vp)fit();const k=Math.max(.05,Math.min(12,S.vp.k*f));f=k/S.vp.k;S.vp={k,ox:c[0]-(c[0]-S.vp.ox)*f,oy:c[1]-(c[1]-S.vp.oy)*f};plan()}
@@ -178,7 +181,7 @@ function hit(m,e){const r=room(),v=vr(),sd=std(),w=inv(...m),tol=12/S.vp.k;
  if(S.pm==='elev'){const L=(S.IT||[]).filter(e=>{const z=size(e.it,sd);return w[0]>=e.a-tol&&w[0]<=e.b+tol&&w[1]>=z.el-tol&&w[1]<=z.el+z.h+tol}).sort((a,b)=>(a.b-a.a)-(b.b-b.a));
   if((many||shift)&&L.length)return{tap:pick(L.map(e=>e.it.id)),drag:L.some(e=>has(e.it.id))?dragMany(w[0]):null};
   const so=L.find(e=>e.it.id===S.sel?.id),e0=so||L[0];
-  if(e0){const o=e0.it,z0={x:o.x,y:o.y},s0=along(o,r,sd)[0],x0=w[0];return{tap:L.length>1&&so?sel('item',L[(L.indexOf(so)+1)%L.length].it.id,'mod'):sel('item',o.id,'mod'),drag:o.lock?null:q=>{S.sel={k:'item',id:o.id};if(K[o.t].corner)return;const ns=snapAlong(o,o.r,s0+q[0]-x0);setAlong(o,o.r,ns)}}}
+  if(e0){const o=e0.it,z0={x:o.x,y:o.y},s0=along(o,r,sd)[0],x0=w[0];return{tap:L.length>1&&so?sel('item',L[(L.indexOf(so)+1)%L.length].it.id,'mod'):sel('item',o.id,'mod'),drag:o.lock?null:q=>{S.sel={k:'item',id:o.id};if(K[o.t].corner)return;slide(o,o.r,s0+q[0]-x0,x=>setAlong(o,o.r,x))}}}
   for(const op of r.ops.filter(q=>q.wall===S.wall)){const y0=op.type==='door'?0:op.sill;if(w[0]>op.off&&w[0]<op.off+op.w&&w[1]>y0&&w[1]<y0+op.h)if(!many)return{tap:sel('op',op.id,'room')}}
   return{tap(){if(S.sel&&!many){S.sel=null;refresh()}}}}
  // проёмы
@@ -199,29 +202,40 @@ const group=()=>S.sel?.k==='multi'?vr().items.filter(o=>S.sel.ids.includes(o.id)
 function toggle(x){const l=[].concat(x),ids=S.sel?.k==='multi'?S.sel.ids:S.sel?.k==='item'?[S.sel.id]:[];S.sel={k:'multi',ids:Array.isArray(x)?ids.filter(id=>!l.includes(id)):ids.includes(x)?ids.filter(id=>id!==x):[...ids,x]};if(S.tab!=='mod')S.tab='mod';S.open=true;refresh()}
 // чем ограничен сдвиг группы: вместе едут шкафы одной стены или те, что стоят отдельно
 function groupMove(){const l=group(),r=room(),sd=std();if(!l.length)return{err:'Сначала выделите предметы'};if(l.some(o=>o.lock))return{err:'Среди выделенных есть закреплённые. Снимите замок'};if(l.some(o=>K[o.t].corner))return{err:'Угловой модуль стоит в углу, его нельзя сдвинуть'};
+ const rest=vr().items.filter(q=>!l.includes(q)&&!l.some(o=>q.of===o.id)),bad0=l.some(o=>F.busy(rest,o,sd)),bad=()=>!bad0&&l.some(o=>F.busy(rest,o,sd));
  const ws=new Set(l.map(o=>backWall(o,r,sd))),z0=l.map(o=>({o,x:o.x,y:o.y})),w=[...ws][0];if(ws.size>1)return{err:'Выделены предметы у разных стен. Сдвинуть вместе можно только у одной'};
- if(w==null){const F=l.map(o=>foot(o,sd)),x0=Math.min(...F.map(f=>f.x0)),x1=Math.max(...F.map(f=>f.x1)),y0=Math.min(...F.map(f=>f.y0)),y1=Math.max(...F.map(f=>f.y1));return{free:1,by(dx,dy){dx=Math.max(-x0,Math.min(r.w-x1,dx));dy=Math.max(-y0,Math.min(r.l-y1,dy));for(const q of z0){q.o.x=R1(q.x+dx);q.o.y=R1(q.y+dy)}}}}
+ if(w==null){const F=l.map(o=>foot(o,sd)),x0=Math.min(...F.map(f=>f.x0)),x1=Math.max(...F.map(f=>f.x1)),y0=Math.min(...F.map(f=>f.y0)),y1=Math.max(...F.map(f=>f.y1));return{free:1,by(dx,dy){const old=l.map(o=>[o.x,o.y]);dx=Math.max(-x0,Math.min(r.w-x1,dx));dy=Math.max(-y0,Math.min(r.l-y1,dy));for(const q of z0){q.o.x=R1(q.x+dx);q.o.y=R1(q.y+dy)}S.nofit=bad();if(S.nofit)l.forEach((o,i)=>[o.x,o.y]=old[i])}}}
  const A=l.map(o=>along(o,r,sd)),a=Math.min(...A.map(q=>q[0])),b=Math.max(...A.map(q=>q[1])),L=wallLen(r,w),u=U[w],edges=[0,L];
  for(const q of vr().items)if(!l.includes(q)&&backWall(q,r,sd)===w&&l.some(o=>lvOverlap(o,q)))edges.push(...along(q,r,sd));for(const q of r.ops)if(q.wall===w)edges.push(q.off,q.off+q.w);
- return{w,by(d,snap){S.guides=[];if(snap){let bd=S.snap?S.vp&&S.view!=='3d'?10/S.vp.k:6:0,best=null;for(const e of edges)for(const x of[a,b]){const q=e-x;if(Math.abs(q-d)<bd){bd=Math.abs(q-d);best=q}}d=best??st(a+d)-a}d=Math.max(-a,Math.min(L-b,d));for(const q of z0){q.o.x=R1(q.x+u[0]*d);q.o.y=R1(q.y+u[1]*d)}return d}}}
+ return{w,by(d,snap){S.guides=[];if(snap){let bd=S.snap?S.vp&&S.view!=='3d'?10/S.vp.k:6:0,best=null;for(const e of edges)for(const x of[a,b]){const q=e-x;if(Math.abs(q-d)<bd){bd=Math.abs(q-d);best=q}}d=best??st(a+d)-a}const go=d=>{for(const q of z0){q.o.x=R1(q.x+u[0]*d);q.o.y=R1(q.y+u[1]*d)}return!bad()};d=Math.max(-a,Math.min(L-b,d));if(go(d)){S.nofit=false;return d}S.guides=[];
+  // занято: группа встаёт на ближайшее свободное место
+  const near=!snap?[]:F.edges(r,rest,w,sd).flatMap(e=>[e-a,e-b]).filter(x=>x>=-a-.05&&x<=L-b+.05).sort((x,y)=>Math.abs(x-d)-Math.abs(y-d));for(const x of near)if(go(x)){S.nofit=false;return x}go(0);S.nofit=true;return 0}}}
 // from: точка в плане [x,y] или место на стене
 const dragMany=from=>{let G=null;return q=>{if(!G){G=groupMove();if(G.err)toast(G.err)}if(G.err)return;const flat=!Array.isArray(from);if(G.free)return flat?null:G.by(st(q[0]-from[0]),st(q[1]-from[1]));const u=U[G.w];G.by(flat?q[0]-from:(q[0]-from[0])*u[0]+(q[1]-from[1])*u[1],true)}};
 // ---------- перемещение модуля с прилипанием к стенам и соседям
-function dragItem(o,p,z0){const r=room(),sd=std(),k=K[o.t];S.guides=[];
+// занято: предмет остаётся там, где стоял
+function keep0(o,old){const n=S.nofit=F.busy(vr().items,o,std())&&!old.busy;if(n){Object.assign(o,old.z);S.guides=[]}}
+const was0=o=>({z:{x:o.x,y:o.y,r:o.r,cs:o.cs},busy:F.busy(vr().items,o,std())});
+const dropEnd=()=>{if(S.nofit)toast(NOFIT);S.nofit=false};
+function dragItem(o,p,z0){const r=room(),sd=std(),k=K[o.t],old=was0(o);S.guides=[];
  if(k.corner){const C=[[0,0],[r.w,0],[r.w,r.l],[0,r.l]],ci=C.map((c,i)=>[dist(c,p),i]).sort((a,b)=>a[0]-b[0])[0][1],keep=o.r===(ci+3)%4&&o.cs===1||o.r===ci&&o.cs===-1;if(!keep){o.r=(ci+3)%4;o.cs=1}
-  const c=C[ci],sx=ci===0||ci===3?1:-1,sy=ci<2?1:-1;o.x=c[0]+sx*o.w/2;o.y=c[1]+sy*o.w/2;return}
+  const c=C[ci],sx=ci===0||ci===3?1:-1,sy=ci<2?1:-1;o.x=c[0]+sx*o.w/2;o.y=c[1]+sy*o.w/2;return keep0(o,old)}
  const z=size(o,sd),d=z.d,ds=[p[1],r.w-p[0],r.l-p[1],p[0]];let wi=ds.indexOf(Math.min(...ds));
- if(ds[wi]-d/2<40){const u=U[wi],st0=wallStart(r,wi);toWall(o,wi,(p[0]-st0[0])*u[0]+(p[1]-st0[1])*u[1]-o.w/2)}
- else{const f0=foot(o,sd),hw=(f0.x1-f0.x0)/2,hh=(f0.y1-f0.y0)/2;o.x=R1(Math.max(hw,Math.min(r.w-hw,st(p[0]))));o.y=R1(Math.max(hh,Math.min(r.l-hh,st(p[1]))))}}
+ if(ds[wi]-d/2<40){const u=U[wi],st0=wallStart(r,wi);return toWall(o,wi,(p[0]-st0[0])*u[0]+(p[1]-st0[1])*u[1]-o.w/2)}
+ else{const f0=foot(o,sd),hw=(f0.x1-f0.x0)/2,hh=(f0.y1-f0.y0)/2;o.x=R1(Math.max(hw,Math.min(r.w-hw,st(p[0]))));o.y=R1(Math.max(hh,Math.min(r.l-hh,st(p[1]))));keep0(o,old)}}
 // вплотную к стене wi, левый край на s, с прилипанием к соседям
-function toWall(o,wi,s){const st0=wallStart(room(),wi),n=N[wi],u=U[wi],d=size(o,std()).d,c=snapAlong(o,wi,s)+o.w/2;o.r=wi;o.x=R1(st0[0]+u[0]*c+n[0]*d/2);o.y=R1(st0[1]+u[1]*c+n[1]*d/2)}
+function toWall(o,wi,s){const st0=wallStart(room(),wi),n=N[wi],u=U[wi],d=size(o,std()).d;return slide(o,wi,s,s=>{const c=s+o.w/2;o.r=wi;o.x=R1(st0[0]+u[0]*c+n[0]*d/2);o.y=R1(st0[1]+u[1]*c+n[1]*d/2)})}
+// вдоль стены: на свободное место рядом с пальцем; если ряд занят целиком, меняется местами с соседом (его и возвращаем)
+function slide(o,wi,s,put){const r=room(),sd=std(),l=vr().items,old=was0(o),same=old.z.r===wi&&backWall(o,r,sd)===wi,s0=along(o,r,sd)[0],want=snapAlong(o,wi,s),ok=F.spots(r,l,o,wi,want,sd,put);Object.assign(o,old.z);
+ if(same&&!ok.some(x=>s>s0?x>s0+o.w:x<s0-o.w)){const q=F.swap(r,l,o,s,sd,(q,x)=>setAlong(q,wi,x));if(q){S.guides=[];S.nofit=false;return q}}
+ S.nofit=!ok.length;if(ok.length){put(ok[0]);if(Math.abs(ok[0]-want)>.05)S.guides=[]}else S.guides=[]}
 // модуль тянут пальцем в 3D: at — где палец на стене {wall,s} и на полу [x,y], в см
-function drag3(id,at){if(S.sel?.k==='multi'){const G=groupMove();if(G.err){toast(G.err);return null}let on=false;return{move(q){const go=()=>{if(!on){on=true;push()}};if(G.free){if(q.floor&&at.floor){go();G.by(st(q.floor[0]-at.floor[0]),st(q.floor[1]-at.floor[1]))}}else if(q.wall&&at.wall&&q.wall.wall===G.w&&at.wall.wall===G.w){go();G.by(q.wall.s-at.wall.s,true)}},end(){S.guides=[];if(on){save();S.vp=null}refresh()}}}
+function drag3(id,at){if(S.sel?.k==='multi'){const G=groupMove();if(G.err){toast(G.err);return null}let on=false;return{move(q){const go=()=>{if(!on){on=true;push()}};if(G.free){if(q.floor&&at.floor){go();G.by(st(q.floor[0]-at.floor[0]),st(q.floor[1]-at.floor[1]))}}else if(q.wall&&at.wall&&q.wall.wall===G.w&&at.wall.wall===G.w){go();G.by(q.wall.s-at.wall.s,true)}},end(){S.guides=[];if(on){save();S.vp=null}refresh();dropEnd()}}}
  if(S.sel?.k!=='item'||S.sel.id!==id)return null;const o=selItem(),r=room();if(!o)return null;if(o.lock){toast('Модуль закреплён. Снимите замок');return null}
  const w0=backWall(o,r,std()),free=w0==null,cor=K[o.t].corner,z0={x:o.x,y:o.y},off=free||cor||!at.wall?0:along(o,r,std())[0]-at.wall.s;let moved=false;
- return{move(q){if(!moved){moved=true;push()}if(free){if(q.floor&&at.floor)dragItem(o,[z0.x+q.floor[0]-at.floor[0],z0.y+q.floor[1]-at.floor[1]],z0)}
-   else if(q.wall){const{wall:i,s}=q.wall;if(cor){const a=wallStart(r,i),u=U[i];dragItem(o,[a[0]+u[0]*s,a[1]+u[1]*s],z0)}else toWall(o,i,i===w0&&at.wall?s+off:s-o.w/2)}},
-  end(){S.guides=[];if(moved){save();S.vp=null}refresh()}}}
+ return{move(q){let x;if(!moved){moved=true;push()}if(free){if(q.floor&&at.floor)x=dragItem(o,[z0.x+q.floor[0]-at.floor[0],z0.y+q.floor[1]-at.floor[1]],z0)}
+   else if(q.wall){const{wall:i,s}=q.wall;if(cor){const a=wallStart(r,i),u=U[i];dragItem(o,[a[0]+u[0]*s,a[1]+u[1]*s],z0)}else x=toWall(o,i,i===w0&&at.wall?s+off:s-o.w/2)}return x?.id},
+  end(){S.guides=[];if(moved){save();S.vp=null}refresh();dropEnd()}}}
 function snapAlong(o,wi,s){const r=room(),sd=std(),L=wallLen(r,wi),u=U[wi],st0=wallStart(r,wi),t=S.snap?(S.vp&&S.view!=='3d'?10/S.vp.k:6):0;let best=null,bd=t;
  const edges=[0,L];for(const q of [...vr().items,...r.obs]){if(q===o)continue;const f=foot(q,sd),dn=(f.x0-st0[0])*N[wi][0]+(f.y0-st0[1])*N[wi][1],dn2=(f.x1-st0[0])*N[wi][0]+(f.y1-st0[1])*N[wi][1];if(Math.min(dn,dn2)>80)continue;const a=(f.x0-st0[0])*u[0]+(f.y0-st0[1])*u[1],b=(f.x1-st0[0])*u[0]+(f.y1-st0[1])*u[1];edges.push(a,b)}
  for(const op of r.ops.filter(q=>q.wall===wi))edges.push(op.off,op.off+op.w);
@@ -259,8 +273,8 @@ let ed=null;
 function closeEdit(ok){if(!ed)return;const e=ed;ed=null;S.prev=null;e.el.remove();if(ok&&e.dirty)e.done(num(e.el.value));else plan()}
 function editLab(key){const[kind,id]=key.split(':'),r=room(),sd=std();let val,at,done;const el=document.querySelector(`[data-lab="${key}"] text`),bb=el?.getBoundingClientRect(),sb=$('#svg').getBoundingClientRect();at=bb?[bb.x+bb.width/2-sb.x,bb.y+bb.height/2-sb.y]:[S.pw/2,S.ph/2];
  if(kind==='wall'){const i=+id;val=i%2?r.l:r.w;done=x=>{if(!(x>=60&&x<=2000))return toast('Длина стены от 60 до 2000 см'),plan();commit(()=>i%2?resizeRoom(r,r.w,x):resizeRoom(r,x,r.l))}}
- else if(kind==='iw'){const o=vr().items.find(q=>q.id===id);if(!o)return;S.sel={k:'item',id};val=o.w;done=x=>{if(!(x>=3&&x<=400))return toast('Ширина от 3 до 400 см'),plan();commit(()=>setWidth(o,x))}}
- else if(kind==='dim'){const o=selItem(),d=dims(o)[+id];val=d.val;done=x=>{if(!(x>=0))return plan();const t=x-d.val;commit(()=>{if(K[o.t].lv==='obs'){if(d.k==='x0')o.x=R1(o.x+t);else o.y=R1(o.y+t)}else if(d.k==='B'){const n=N[o.r];o.x=R1(o.x+n[0]*t);o.y=R1(o.y+n[1]*t)}else{const s=along(o,r,sd)[0];setAlong(o,o.r,d.k==='L'?s+t:s-t)}clampAll(r)})}}
+ else if(kind==='iw'){const o=vr().items.find(q=>q.id===id);if(!o)return;S.sel={k:'item',id};val=o.w;done=x=>{if(!(x>=3&&x<=400))return toast('Ширина от 3 до 400 см'),plan();widen(x)}}
+ else if(kind==='dim'){const o=selItem(),d=dims(o)[+id];val=d.val;done=x=>{if(!(x>=0))return plan();const t=x-d.val;(K[o.t].lv==='obs'?commit:fitCommit)(()=>{const o=selItem();if(K[o.t].lv==='obs'){if(d.k==='x0')o.x=R1(o.x+t);else o.y=R1(o.y+t)}else if(d.k==='B'){const n=N[o.r];o.x=R1(o.x+n[0]*t);o.y=R1(o.y+n[1]*t)}else{const s=along(o,r,sd)[0];setAlong(o,o.r,d.k==='L'?s+t:s-t)}clampAll(r)})}}
  else if(kind==='op'){const w=selOp(),l=wallLen(r,w.wall);val=id==='a'?w.off:l-w.off-w.w;done=x=>{if(!(x>=0)||x>l-w.w)return toast('Проём не помещается');commit(()=>{w.off=R1(id==='a'?x:l-w.w-x)})}}
  if(mob()){const lim=kind==='wall'?[60,2000]:kind==='iw'?[3,400]:kind==='op'?[0,Math.max(0,wallLen(r,selOp().wall)-selOp().w)]:[0,2000];pad([{n:kind==='wall'?`Стена ${+id+1}`:kind==='iw'?'Ширина':'Отступ',v:val,lim,set:done}]);return}
  const inp=document.createElement('input');inp.className='pe';inp.inputMode='decimal';inp.value=fmt(val);inp.setAttribute('aria-label','Размер, см');inp.style.left=Math.max(42,Math.min(S.pw-42,at[0]))+'px';inp.style.top=Math.max(24,Math.min(S.ph-24,at[1]))+'px';$('.plan').append(inp);ed={el:inp,done,dirty:false};
@@ -268,8 +282,10 @@ function editLab(key){const[kind,id]=key.split(':'),r=room(),sd=std();let val,at
 function setWidth(o,x){const r=room();if(K[o.t].corner){o.w=x;const C=[[0,0],[r.w,0],[r.w,r.l],[0,r.l]],ci=o.cs===1?(o.r+1)%4:o.r,c=C[ci],sx=ci===0||ci===3?1:-1,sy=ci<2?1:-1;o.x=c[0]+sx*x/2;o.y=c[1]+sy*x/2;return}const sd=std(),[s0,s1]=along(o,r,sd),L=wallLen(r,o.r),dw=x-o.w;
  // соседи справа в том же ряду сдвигаются вместе, если есть место
  const lvl=q=>D.isAn(q)?'a':D.isUp(q)?'u':'l',chain=[];let end=s1;for(;;){const nx=vr().items.find(q=>q!==o&&!chain.includes(q)&&q.r===o.r&&lvl(q)===lvl(o)&&backWall(q,r,sd)===o.r&&Math.abs(along(q,r,sd)[0]-end)<.6);if(!nx)break;chain.push(nx);end=along(nx,r,sd)[1]}
- const fixed=chain.some(q=>K[q.t].corner||q.lock);if(dw>0&&chain.length&&!fixed&&end+dw<=L+.5){for(const q of chain)setAlong(q,o.r,along(q,r,sd)[0]+dw)}else if(dw<0&&chain.length&&!fixed){for(const q of chain)setAlong(q,o.r,along(q,r,sd)[0]+dw)}else if(dw>0&&chain.length)toast('Справа не хватает места: модули пересекаются');
+ const fixed=chain.some(q=>K[q.t].corner||q.lock);if(dw>0&&chain.length&&!fixed&&end+dw<=L+.5){for(const q of chain)setAlong(q,o.r,along(q,r,sd)[0]+dw)}else if(dw<0&&chain.length&&!fixed){for(const q of chain)setAlong(q,o.r,along(q,r,sd)[0]+dw)}
  o.w=x;setAlong(o,o.r,Math.max(0,Math.min(L-x,s0)))}
+// шире: соседи отодвигаются вправо, нет места справа — растёт влево, нет и там — не меняем
+const widen=x=>fitCommit([()=>setWidth(selItem(),x),()=>{const o=selItem();if(K[o.t].corner||x<o.w)return setWidth(o,x);const s=along(o,room(),std())[0]-(x-o.w);o.w=x;setAlong(o,o.r,Math.max(0,s))}],'Не помещается: рядом нет места. Сузьте или сдвиньте соседний шкаф');
 // ---------- панель
 const seg=(a,cur,l,x='')=>`<div class="seg w">${l.map(o=>`<button class="${String(o[0])===String(cur)?'on':''}" data-a="${a}" data-v="${o[0]}" ${x}>${o[1]}</button>`).join('')}</div>`;
 const pills=(a,cur,l)=>`<div class="wrap">${l.map(o=>`<button class="pill ${String(o[0])===String(cur)?'on':''}" data-a="${a}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
@@ -436,8 +452,9 @@ const sel=()=>selItem();
 // перевесить петли; шкафы человек расставил сам, поэтому местами их не меняем
 function tidy(){const r=room(),n=()=>strong(clashes(r,vr().items,std())).length;let left;commit(()=>{tidyDoors(r,vr().items,std());left=n()});toast(left?'Петли перевешены, но места всё равно мало. Раздвиньте шкафы или поставьте добор':'Готово: дверцы больше не мешают')}
 // первое свободное место у стены, начиная с основной
-function freeSpot(o,t){const r=room(),v=vr(),sd=std();for(const w of [...new Set([mainWall(),0,1,2,3])]){const L=wallLen(r,w),c=new Set([0,L-o.w]);for(const q of v.items){const f=foot(q,sd),a=wallStart(r,w),u=U[w],s=[(f.x0-a[0])*u[0]+(f.y0-a[1])*u[1],(f.x1-a[0])*u[0]+(f.y1-a[1])*u[1]];c.add(Math.max(...s));c.add(Math.min(...s)-o.w)}for(const q of r.ops)if(q.wall===w){c.add(q.off+q.w);c.add(q.off-o.w)}
-  for(const s of [...c].sort((a,b)=>a-b)){if(s<-.01||s+o.w>L+.01)continue;const p=D.placeAt(r,w,t,o.w,s,sd);p.id=o.id;if(!D.checks(r,{...v,items:[...v.items,p]},sd).some(q=>q.bad&&q.ids?.includes(o.id))){o.r=p.r;o.x=p.x;o.y=p.y;return true}}}return false}
+function freeSpot(o){const r=room(),v=vr(),sd=std(),W=[...new Set([mainWall(),0,1,2,3])];
+ // лучше там, где не закрыты дверь и окно, иначе просто где свободно
+ const p=F.free(r,v.items,o,W,sd,q=>!D.checks(r,{...v,items:[...v.items,q]},sd).some(c=>c.bad&&c.ids?.includes(q.id)))||F.free(r,v.items,o,W,sd)||(D.isUp(o)?null:F.floor(r,v.items,o,sd));if(p)Object.assign(o,p);return!!p}
 const A={
  lang(){setLang(lang==='kk'?'ru':'kk');try{localStorage.setItem('kuhni.lang',lang)}catch{}root.innerHTML='';home()},install,theme(e){DB.theme=e.v;store.set(DB);setTheme();if(cur){document.querySelectorAll('.ths button').forEach(b=>b.classList.toggle('on',b.dataset.v===e.v));return refresh()}root.innerHTML='';home()},
  home(){S.sel=null;store.set(DB);root.innerHTML='';home()},edit:e=>openP(e.id),new(){if(!canNew())return;const m=modal(mh('Новая кухня')+`<div class="mc">${wizOpt}<p class="cap">Или готовая, в одно нажатие</p>${readyHTML()}</div>`,'low');readyPrices(m);m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;m.close();A[b.dataset.a](b.dataset)})},
@@ -448,9 +465,9 @@ const A={
  backup(){download(new Blob([JSON.stringify({app:'kuhni',v:1,projects:DB.projects,me:DB.me,prices:DB.prices})],{type:'application/json'}),`Кухни — копия ${dstr(Date.now())}.json`);DB.backup=Date.now();store.set(DB);if(!cur){root.innerHTML='';home()}},
  imp(){if(!canNew())return;const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text()),l=(d.projects||(d.rooms?[d]:null));if(!l||!l.every(okP))throw 0;for(const p of l){const c=JSON.parse(JSON.stringify(p));if(DB.projects.some(q=>q.id===c.id))c.id=uid();DB.projects.push(c)}if(d.me&&!DB.me.name)DB.me={name:'',phone:'',note:'',...d.me};store.set(DB);root.innerHTML='';home();toast('Загружено объектов: '+l.length)}catch{toast('Не получилось прочитать файл. Нужен файл копии .json')}};i.click()},
  undo,redo,view(e){S.view=e.v;S.auto=false;S.vp=null;refresh()},more(){S.more=true;refresh()},tint(){S.tint=!S.tint;S.kind=false;panel()},kindOn(){S.kind=!S.kind;S.tint=false;panel()},
- kind(e){const o=selItem(),q=[e.v,e.f||''];if(isKind(o,q))return;if(o.lock)return toast('Модуль закреплён. Снимите замок');const R=retype(room(),vr().items,std(),o.id,q);if(R.err)return toast('Не меняется: '+R.err[0].toLowerCase()+R.err.slice(1));S.kind=true;commit(()=>{vr().items=R.items});if(R.note)toast(R.note)},frc(e){const o=selItem();S.kind=true;commit(()=>{o.frc=e.v})},
+ kind(e){const o=selItem(),q=[e.v,e.f||''];if(isKind(o,q))return;if(o.lock)return toast('Модуль закреплён. Снимите замок');const R=retype(room(),vr().items,std(),o.id,q);if(R.err)return toast('Не меняется: '+R.err[0].toLowerCase()+R.err.slice(1));S.kind=true;if(fitCommit(()=>{vr().items=R.items},'Не меняется: рядом нет места')&&R.note)toast(R.note)},frc(e){const o=selItem();S.kind=true;commit(()=>{o.frc=e.v})},
  multi(){S.sel={k:'multi',ids:S.sel?.k==='item'?[S.sel.id]:[]};S.tab='mod';S.open=true;S.vp=null;refresh();if(!DB.hintM){DB.hintM=1;store.set(DB);toast('Касайтесь шкафов, чтобы добавить их')}},many(e){const f=MANY.find(m=>m[0]===e.v)[2],l=vr().items.filter(f).map(o=>o.id);S.sel={k:'multi',ids:l.length===S.sel.ids.length&&l.every(has)?[]:l};refresh()},catSel(e){S.cat=+e.v;panel()},all(){S.all=true;refresh()},stripOn(){S.strip=true;S.tab='mod';refresh()},stripX(){if(S.strip)S.strip=false;else S.open=false;refresh()},modAdd(){S.tab='mod';S.all=false;S.open=true;S.vp=null;refresh()},
- nud(e){if(S.sel?.k==='multi'){const G=groupMove();if(G.err)return toast(G.err);return commit(()=>G.free?G.by(+e.v,0):G.by(+e.v))}const o=selItem(),r=room();if(o.lock)return toast('Модуль закреплён. Снимите замок');if(K[o.t].corner)return toast('Угловой модуль стоит в углу');commit(()=>{setAlong(o,o.r,Math.max(0,Math.min(wallLen(r,o.r)-o.w,along(o,r,std())[0]+ +e.v)))})},
+ nud(e){if(S.sel?.k==='multi'){const G=groupMove();if(G.err)return toast(G.err);return commit(()=>G.free?G.by(+e.v,0):G.by(+e.v)),dropEnd()}const o=selItem(),r=room();if(o.lock)return toast('Модуль закреплён. Снимите замок');if(K[o.t].corner)return toast('Угловой модуль стоит в углу');fitCommit(()=>{setAlong(o,o.r,Math.max(0,Math.min(wallLen(r,o.r)-o.w,along(o,r,std())[0]+ +e.v)))})},
  stp(e){const o=selItem(),z=size(o,std()),v=e.k==='w'?o.w:z[e.k],d=+e.v,n=d>0?Math.floor(v/5+1e-6)*5+5:Math.ceil(v/5-1e-6)*5-5;C.it(String(n),e)},tog(){if((S.more||S.all)&&mob()){S.more=S.all=false;return refresh()}S.open=!S.open;S.only=null;if(S.view!=='3d')S.vp=null;refresh()},
  acc(e,b){S.acc=S.acc===e.v?null:e.v;if(b.closest('.cat'))$('.cat').innerHTML=catHTML();else panel()},kpv(e){S.kpv=e.v;S.acc=null;panel()},
  gstep(e){S.guide=+e.v;S.sel=null;refresh()},gend(){endGuide();S.tab='mod';S.open=true;S.acc='c0';refresh()},gop(e){S.sel={k:'wall',i:+e.i};A.opAdd({v:e.v});if(S.sel?.k==='wall')S.sel=null},
@@ -467,20 +484,21 @@ const A={
  obsAdd(e){const r=room(),k=K[e.v],o={id:uid(),t:e.v,w:k.w,d:k.d,x:Math.round(k.w/2),y:Math.round(k.d/2),r:0};S.sel={k:'obs',id:o.id};commit(()=>r.obs.push(o));toast(k.n+': в углу у стены 1. Перетащите на место')},
  desel(){S.sel=null;refresh()},
  selDel(){const s=S.sel;if(!s||s.k==='wall')return;if(s.k==='multi'){const l=group();if(!l.length)return;if(l.some(o=>o.lock))return toast('Среди выделенных есть закреплённые. Снимите замок');commit(()=>{vr().items=vr().items.filter(o=>!l.includes(o));S.sel=null});return toast(`Удалено предметов: ${l.length}. Вернуть — стрелка отмены`)}const name=s.k==='op'?'проём':s.k==='obs'?'помеху':K[selItem().t].n.toLowerCase();commit(()=>{if(s.k==='op')room().ops=room().ops.filter(w=>w.id!==s.id);else if(s.k==='obs')room().obs=room().obs.filter(o=>o.id!==s.id);else vr().items=vr().items.filter(o=>o.id!==s.id);S.sel=null});toast(`Удалено: ${name}. Вернуть — стрелка отмены`)},
- selRot(){const o=selItem(),r=room();if(!o)return;if(o.lock)return toast('Модуль закреплён. Снимите замок');commit(()=>{if(K[o.t].corner){const ci=o.cs===1?(o.r+1)%4:o.r;if(o.cs===1){o.r=ci;o.cs=-1}else{o.r=(ci+3)%4;o.cs=1}return}o.r=(o.r+1)%4;clampAll(r)})},
+ selRot(){const o=selItem(),r=room(),id=o?.id;if(!o)return;if(o.lock)return toast('Модуль закреплён. Снимите замок');const turn=()=>{const o=selItem();if(K[o.t].corner)A.selRot0(o);else{o.r=(o.r+1)%4;clampAll2(o)}};if(S.sel.k==='obs')return commit(turn);
+  // первый поворот, при котором шкаф никому не мешает
+  fitCommit([1,2,3].map(n=>()=>{for(let i=0;i<n;i++)turn()}),'Не повернуть: рядом нет места')},
  selDup(){if(S.sel?.k==='multi')return dupMany();const o=selItem(),r=room(),sd=std();if(!o)return;const c={...JSON.parse(JSON.stringify(o)),id:uid()};delete c.of;if(S.sel.k==='obs'){c.x=Math.min(r.w-c.w/2,c.x+c.w+10);commit(()=>{r.obs.push(c);S.sel={k:'obs',id:c.id}});return}
-  if(K[o.t].corner)return toast('Угловой модуль один на угол');const[s0,s1]=along(o,r,sd),L=wallLen(r,o.r);const free=s=>{const t={...c};setAlong(t,o.r,s);return!vr().items.some(q=>q!==o&&lvOverlap(q,t)&&rects(q,sd).some(a=>rects(t,sd).some(b=>D.hitR(a,b,1))))};
-  let s=null;if(s1+o.w<=L&&free(s1))s=s1;else if(s0-o.w>=0&&free(s0-o.w))s=s0-o.w;if(s==null){s=Math.min(L-o.w,s1);toast('Рядом нет места: копия поверх, сдвиньте её')}setAlong(c,o.r,s);commit(()=>{vr().items.push(c);S.sel={k:'item',id:c.id}});toast('Копия рядом: '+K[o.t].n.toLowerCase())},
+  if(K[o.t].corner)return toast('Угловой модуль один на угол');const[s0,s1]=along(o,r,sd),L=wallLen(r,o.r);const free=s=>{const t={...c};setAlong(t,o.r,s);return!vr().items.some(q=>q!==o&&F.cross(q,t,sd))};
+  let s=null;if(s1+o.w<=L&&free(s1))s=s1;else if(s0-o.w>=0&&free(s0-o.w))s=s0-o.w;if(s!=null)setAlong(c,o.r,s);else if(!freeSpot(c))return toast('Нет места для копии: освободите место у стены');commit(()=>{vr().items.push(c);S.sel={k:'item',id:c.id}});toast((s!=null?'Копия рядом: ':'Копия на свободном месте: ')+K[o.t].n.toLowerCase())},
  add(e){const k=K[e.v],r=room(),v=vr(),sd=std(),so=selItem();let o={id:uid(),t:k.t,w:k.w,r:0};
-  if(k.corner){const C=[[0,0],[r.w,0],[r.w,r.l],[0,r.l]],ci=[0,1,2,3].find(i=>!v.items.some(q=>K[q.t].corner&&K[q.t].lv===k.lv&&dist([q.x,q.y],C[i])<q.w))??1;o.r=(ci+3)%4;o.cs=1;const c=C[ci],sx=ci===0||ci===3?1:-1,sy=ci<2?1:-1;o.x=c[0]+sx*o.w/2;o.y=c[1]+sy*o.w/2}
-  else if(so&&S.sel.k==='item'&&!K[so.t].corner&&backWall(so,r,sd)!=null){// следом за выделенным вдоль стены
-   const[s0,s1]=along(so,r,sd),L=wallLen(r,so.r);o.r=so.r;const t=s1+o.w<=L?s1:s0-o.w>=0?s0-o.w:null;if(t!=null){const tmp=D.placeAt(r,so.r,k.t,o.w,t,sd);o.x=tmp.x;o.y=tmp.y}else{o.x=r.w/2;o.y=r.l/2}}
-  else if(!D.isWr(o)&&freeSpot(o,k.t));
-  else{const z=size(o,sd);o.r=0;o.x=Math.round(r.w/2);o.y=Math.round(r.l/2);for(let i=0;i<20&&v.items.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<12);i++){o.x+=30;if(o.x>r.w-o.w/2){o.x=Math.round(r.w/2);o.y+=30}}if(D.isWr(o)||o.t==='fr'){o.y=z.d/2}}
   if(o.t==='wb')o.h=r.h;if(k.kid)o.kc=['#9fc3d9','#f2f1ec'];
+  if(k.corner){const C=[[0,0],[r.w,0],[r.w,r.l],[0,r.l]],ci=[1,0,2,3].find(i=>{o.r=(i+3)%4;o.cs=1;o.x=C[i][0]+(i===0||i===3?1:-1)*o.w/2;o.y=C[i][1]+(i<2?1:-1)*o.w/2;return!F.busy(v.items,o,sd)});if(ci==null)return toast('Углы заняты: сначала освободите угол')}
+  else{let ok=false;if(so&&S.sel.k==='item'&&!K[so.t].corner&&backWall(so,r,sd)!=null){// следом за выделенным вдоль стены
+    const[s0,s1]=along(so,r,sd),L=wallLen(r,so.r);for(const t of[s1,s0-o.w]){if(t<-.05||t+o.w>L+.05)continue;const tmp=D.placeAt(r,so.r,k.t,o.w,t,sd,o.h?{h:o.h}:{});Object.assign(o,{r:so.r,x:tmp.x,y:tmp.y});if(ok=!F.busy(v.items,o,sd))break}}
+   if(!ok&&!freeSpot(o))return toast(k.n+': нет свободного места. Уберите или сузьте другой шкаф')}
   clampAll2(o);S.sel={k:'item',id:o.id};S.vp=null;commit(()=>v.items.push(o));const at=backWall(o,r,sd);if(at==null)toast(k.n+': свободного места у стен нет, поставлен в центр');else if(!mob())toast(`${k.n}: у стены ${at+1}`);
   if(mob()&&S.view!=='2d')requestAnimationFrame(()=>{if(at!=null&&v3&&!v3.seen(o.id))toast(`${k.n}: у стены ${at+1}. Поверните камеру, чтобы увидеть`)})},
- iw(e){const o=selItem();commit(()=>setWidth(o,+e.v))},iset(e,b){const o=selItem(),k=b.dataset.k,val=k==='hs'||k==='m'?e.v:+e.v;commit(()=>{if(k==='cs'){if(o.cs!==val){A.selRot0(o)}return}if(k==='m'&&!val){delete o.m;return}o[k]=val;if(k==='doors'&&D.isSlide(o)){o.fill=Array.from({length:val},(_,i)=>(o.fill||[])[i]||(i%2?'ldsp':'mirror'))}if(k==='doors'&&D.isWr(o)&&o.t!=='wn')o.sec=Array.from({length:val===2?2:val},(_,i)=>(o.sec||[])[i]||{f:['rail','shelf','drawers','mix'][i%4]});if(k==='h'&&D.isUp(o))clampAll(room())})},
+ iw(e){widen(+e.v)},iset(e,b){const k=b.dataset.k,val=k==='hs'||k==='m'?e.v:+e.v;(S.sel?.k==='item'?fitCommit:commit)(()=>{const o=selItem();if(k==='cs'){if(o.cs!==val){A.selRot0(o)}return}if(k==='m'&&!val){delete o.m;return}o[k]=val;if(k==='doors'&&D.isSlide(o)){o.fill=Array.from({length:val},(_,i)=>(o.fill||[])[i]||(i%2?'ldsp':'mirror'))}if(k==='doors'&&D.isWr(o)&&o.t!=='wn')o.sec=Array.from({length:val===2?2:val},(_,i)=>(o.sec||[])[i]||{f:['rail','shelf','drawers','mix'][i%4]});if(k==='h'&&D.isUp(o))clampAll(room())})},
  lock(){if(S.sel?.k==='multi'){const l=group(),on=!l.every(o=>o.lock);commit(()=>l.forEach(o=>{o.lock=on}));return toast(on?'Закреплено':'Замок снят')}const o=selItem();commit(()=>{o.lock=!o.lock});toast(o.lock?'Закреплено: модуль не сдвинется':'Замок снят')},ifc(e){const l=S.sel?.k==='multi'?group().filter(paints):[selItem()];commit(()=>l.forEach(o=>{if(e.v)o.fc=e.v;else delete o.fc}))},
  shop(){shopFor(cur,room(),vr())},shopV(e){const[r,v]=findV(e);shopFor(cur,r,v)},
  selRot0(o){const ci=o.cs===1?(o.r+1)%4:o.r;if(o.cs===1){o.r=ci;o.cs=-1}else{o.r=(ci+3)%4;o.cs=1}},
@@ -498,7 +516,7 @@ const A={
 // копия группы встаёт рядом, если хватает места у той же стены
 function dupMany(){const l=group(),r=room(),sd=std(),G=groupMove();if(!l.length)return;if(G.err&&!l.some(o=>o.lock))return toast(G.err);const w=backWall(l[0],r,sd);if(w==null||l.some(o=>K[o.t].corner||backWall(o,r,sd)!==w))return toast('Копировать вместе можно предметы у одной стены');
  const q=l.map(o=>along(o,r,sd)),a=Math.min(...q.map(x=>x[0])),b=Math.max(...q.map(x=>x[1])),L=wallLen(r,w);
- for(const d of[b-a,a-b]){if(a+d<-.1||b+d>L+.1)continue;const ids={},c=l.map((o,i)=>{const n={...JSON.parse(JSON.stringify(o)),id:ids[o.id]=uid()};setAlong(n,w,q[i][0]+d);return n});for(const n of c)if(n.of){if(ids[n.of])n.of=ids[n.of];else delete n.of}if(c.some(n=>vr().items.some(o=>lvOverlap(o,n)&&rects(o,sd).some(x=>rects(n,sd).some(y=>D.hitR(x,y,1))))))continue;
+ for(const d of[b-a,a-b]){if(a+d<-.1||b+d>L+.1)continue;const ids={},c=l.map((o,i)=>{const n={...JSON.parse(JSON.stringify(o)),id:ids[o.id]=uid()};setAlong(n,w,q[i][0]+d);return n});for(const n of c)if(n.of){if(ids[n.of])n.of=ids[n.of];else delete n.of}if(c.some(n=>F.busy(vr().items,n,sd)))continue;
   commit(()=>{vr().items.push(...c);S.sel={k:'multi',ids:c.map(o=>o.id)}});return toast('Копия рядом, предметов: '+c.length)}
  toast('Рядом нет места для копии')}
 function clampAll2(o){const r=room(),f=foot(o,std()),hw=(f.x1-f.x0)/2,hh=(f.y1-f.y0)/2;o.x=R1(Math.max(hw,Math.min(r.w-hw,o.x)));o.y=R1(Math.max(hh,Math.min(r.l-hh,o.y)))}
@@ -511,9 +529,9 @@ const C={
  rh(v){const x=num(v);if(!(x>=200&&x<=600)){toast('Высота от 200 до 600 см');return later()}commit(()=>{const r=room();r.h=x;for(const w of r.ops){w.h=Math.min(w.h,x-5);w.sill=Math.max(0,Math.min(w.sill,x-5-w.h))}})},
  op(v,e){const w=selOp(),r=room(),l=wallLen(r,w.wall),x=num(v),n={...w,[e.k]:x};if(!(x>=0)||n.w<20||n.h<20||n.sill+n.h>r.h||n.w>l){toast('Проём не помещается на стене');return later()}if(e.k==='off'&&x>l-n.w){toast('Проём выйдет за угол');return later()}n.off=Math.max(0,Math.min(n.off,l-n.w));commit(()=>Object.assign(w,n))},
  ob(v,e){const o=selItem(),r=room(),x=num(v);if(!(x>=0))return later();commit(()=>{if(e.k==='w'){o.w=Math.max(3,x);if(o.t==='pipe')o.d=o.w}else if(e.k==='d')o.d=Math.max(3,x);else if(e.k==='x')o.x=x+o.w/2;else o.y=x+(o.d||o.w)/2;clampAll(r)})},
- it(v,e){const o=selItem(),r=room(),x=num(v);if(!isFinite(x))return later();if(e.k==='w'){if(!(x>=3&&x<=400)){toast('Ширина от 3 до 400 см');return later()}return commit(()=>setWidth(o,x))}
+ it(v,e){const o=selItem(),r=room(),x=num(v);if(!isFinite(x))return later();if(e.k==='w'){if(!(x>=3&&x<=400)){toast('Ширина от 3 до 400 см');return later()}return widen(x)||later()}
   const lim={d:[10,120],h:[20,Math.max(30,r.h)],el:[0,r.h-20]}[e.k];if(!(x>=lim[0]&&x<=lim[1])){toast(`Допустимо от ${lim[0]} до ${lim[1]} см`);return later()}
-  commit(()=>{if(e.k==='d'){const s=along(o,r,std())[0];o.d=x;if(backWall(o,r,std())!=null||true)setAlong(o,o.r,s)}else o[e.k]=x;clampAll(r)})},
+  if(!fitCommit(()=>{const o=selItem();if(e.k==='d'){const s=along(o,r,std())[0];o.d=x;if(backWall(o,r,std())!=null||true)setAlong(o,o.r,s)}else o[e.k]=x;clampAll2(o)}))later()},
  cm(v,e){const o=selItem(),c={n:'',p:0,...o.cm};if(e.k==='n')c.n=String(v).trim().slice(0,60);else c.p=Math.max(0,num(String(v).replace(/\s/g,''))||0);commit(()=>{if(c.n||c.p)o.cm=c;else delete o.cm})},
  ick(_,e,el){const o=selItem();commit(()=>{o[e.k]=el.checked})},wsec(v,e){const o=selItem();commit(()=>{o.sec=D.wsecs(o).map(q=>({...q}));o.sec[+e.i].f=v})},
  vname(v){commit(()=>{vr().name=v.trim()||'Вариант'})},ifown(v){A.ifc({v})},fown(v){commit(()=>{vr().fcol=v})},aown(v){commit(()=>{vr().acol=v})},two(_,e,el){commit(()=>{vr().fcol2=el.checked?'#f2f1ec':null})},led(_,e,el){commit(()=>{vr().led=el.checked})},

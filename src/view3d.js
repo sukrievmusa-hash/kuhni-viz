@@ -76,7 +76,7 @@ export class Viewer{
    hold=setTimeout(()=>{grab(h.id,e.pointerId,at);navigator.vibrate?.(15)},HOLD)},true);
   this.el.addEventListener('pointermove',e=>{if(d0&&!dg&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6)clearTimeout(hold)});
   // выделенный предмет едет за пальцем, остальное пересобирается, когда его отпустят
-  this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}dg.on.move?.(this.spot(e));for(const id of[].concat(this.selId||dg.id))this.place(id)});
+  this.el.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.p)return;if(!dg.on){if(Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<=6)return;dg.on=this.onDrag(dg.id,dg.at)||{}}const x=dg.on.move?.(this.spot(e));for(const id of[].concat(this.selId||dg.id,x||[]))this.place(id)});
   const end=e=>{clearTimeout(hold);tp.delete(e.pointerId);if(tp.size)C.touches.ONE=null;if(!dg||e.pointerId!==dg.p)return;const q=dg.on;dg=null;this.C.enabled=true;q?.end?.()};this.el.addEventListener('pointercancel',end);
   this.el.addEventListener('pointerup',e=>{const was=dg?.on;end(e);if(was||multi||e.button||!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>6||Date.now()-d0.t>600){d0=null;return}d0=null;const h=this.hit(e);this.onPick?.(h?.id||null,h?.part)})}
  ray(e){const b=this.el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.cam);return rc}
