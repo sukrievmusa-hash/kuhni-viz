@@ -15,6 +15,8 @@ function join(l,i){let o='';for(let a=0;a<l.length;a++){if(a%2){o+=l[a]===' и '
   if(r!=null){o+=r;a=b}else o+=part(l[a],i)}return o}
 function part(s,i){if(!cyr.test(s))return s;const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),r=find(m[2]);if(r!=null)return m[1]+r+m[3];
  const h=/^[✓⚠+≈−×·]\s*/.exec(m[2]);if(h)return m[1]+h[0]+part(m[2].slice(h[0].length),i)+m[3];
+ // «№3 Полка 80»: переводится название, номер и размер остаются
+ const w=/^(№\d+\s)?(\D+?)(\s\d+(?:,\d+)?)?$/.exec(m[2]);if(w&&(w[1]||w[3])){const q=find(w[2]);if(q!=null)return m[1]+(w[1]||'')+q+(w[3]||'')+m[3]}
  for(;i<CUT.length;i++){const l=s.split(CUT[i]);if(l.length>1)return join(l,i)}miss.add(m[2]);return s}
 export const tr=s=>lang==='kk'&&s&&cyr.test(s)?part(String(s),0):s;
 export const trSVG=s=>lang==='kk'?s.replace(/>([^<>]+)</g,(a,t)=>'>'+tr(t)+'<'):s;

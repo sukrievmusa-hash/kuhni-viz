@@ -6,7 +6,7 @@ function checkSheets(sheets,mods){for(const s of sheets){const n=mods.flatMap(o=
   for(const c of s.sheets)c.put.forEach((a,i)=>{assert(a.x>=0&&a.y>=0&&a.x+a.pw<=s.L-20&&a.y+a.ph<=s.B-20,'внутри листа');if(s.m.grain)assert.equal(a.pw,a.l,'рисунок не повёрнут');
    for(const b of c.put.slice(i+1))assert(a.x+a.pw+C.KERF<=b.x||b.x+b.pw+C.KERF<=a.x||a.y+a.ph+C.KERF<=b.y||b.y+b.ph+C.KERF<=a.y,`пропил между ${a.n} и ${b.n}`)})}}
 for(const lay of['line','L','U'])for(const fac of Object.keys(D.FAC))for(const hw of['soft','blum'])for(const sh of C.SHEETS){const[r,v,s]=room(lay);v.fac=fac;v.hw=hw;v.fcol='#b48655';const m=C.details(r,v,s),n=C.nest(m,sh);checkSheets(n,m);assert(n.length>=2);assert(C.shopping(r,v,s,m,n).every(q=>q[2]>0&&!/undefined|NaN/.test(q.join())))}
-for(const k of Object.values(D.K))for(const w of k.ws){const[r,v,s]=room();v.items=[{id:'a',t:k.t,w,r:0,x:200,y:30,cs:1}];const m=C.details(r,v,s);if(['fr','hd'].includes(k.t)){assert.equal(m.length,0);continue}
+for(const k of Object.values(D.K))for(const w of k.ws){const[r,v,s]=room();v.items=[{id:'a',t:k.t,w,r:0,x:200,y:30,cs:1}];const m=C.details(r,v,s);if(['fr','hd','btp'].includes(k.t)){assert.equal(m.length,0);continue}
  assert(m[0].parts.length,k.t);for(const p of m[0].parts)assert(Number.isInteger(p.l)&&Number.isInteger(p.w)&&p.l>=30&&p.w>=30,`${k.t} ${w}: ${p.n} ${p.l}×${p.w}`);checkSheets(C.nest(m),m)}
 // эталон: нижний шкаф 800, две двери
 {const[r,v,s]=room();v.fac='ldsp';v.items=[{id:'a',t:'bd',w:80,r:0,x:200,y:28}];const o=C.details(r,v,s)[0],g=n=>{const p=o.parts.filter(p=>p.n===n);return p.map(p=>`${p.l}×${p.w}×${p.q}`).join()};

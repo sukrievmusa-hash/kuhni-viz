@@ -1,0 +1,28 @@
+// node test/tools.mjs — полки, отдельные панели, планки в щели, антресоль над одним шкафом, присадка, себестоимость
+import assert from 'node:assert/strict';
+import * as D from '../src/data.js';import * as C from '../src/cut.js';import * as L from '../src/label.js';import * as F from '../src/fit.js';import {drill,drillAll,drillSVG} from '../src/drill.js';import {steps,canAsm} from '../src/asm.js';import {cost} from '../src/cost.js';
+const room=(w=400,l=400)=>{const p=D.newProject('t'),r=p.rooms[0];r.w=w;r.l=l;return[r,r.variants[0],p.std]},at=(r,s,t,w,x,ex)=>D.placeAt(r,0,t,w,x,s,ex),sum=(m,n)=>m.flatMap(o=>o.parts).filter(p=>p.n===n).reduce((a,p)=>a+p.q,0);
+// полки: число, свои высоты, секции шкафа; одно и то же в деталях, смете и на бирке
+{const[r,v,s]=room(),o=at(r,s,'bd',60,0);v.items=[o];assert.deepEqual(D.shelves(o,s),[36]);const e0=D.est(r,v,{},s).sum;o.sh=3;assert.equal(sum(C.details(r,v,s),'Полка'),3);assert.equal(D.est(r,v,{},s).sum-e0,2*D.PRICES.c_shf[1]);
+ o.sh=[50,20.5];assert.deepEqual(D.shelves(o,s),[20.5,50]);const P=L.pieces(C.details(r,v,s),[]).filter(p=>p.n==='Полка'),b=L.packRoom(r,v,s),d=P.map(p=>L.decode(L.code(b,p)));assert.deepEqual(d[0].part.item.sh,[20.5,50]);assert.deepEqual(d.map(q=>Math.round(L.place(q.part,q.p.std).y*10)/10),[30.5,60]);
+ o.sh=0;assert.equal(sum(C.details(r,v,s),'Полка'),0);assert.equal(L.decode(L.code(L.packRoom(r,v,s),L.pieces(C.details(r,v,s),[])[0])).part.item.sh.length,0)}
+for(const f in D.WSEC)for(let n=1;n<11;n++){const[r,v,s]=room(),o=at(r,s,'wh',150,0,{sec:[{f,n},{f:'shelf'}]});v.items=[o];const l=D.secShelves(o.sec[0],240);if(f!=='rail')assert.equal(l.length,n);assert(l.every((y,i)=>y>5&&y<239&&(!i||y>l[i-1])),f+n+l);assert.equal(sum(C.details(r,v,s),'Полка'),l.length+D.secN({f:'shelf'},240));
+ const q=L.decode(L.code(L.packRoom(r,v,s),L.pieces(C.details(r,v,s),[])[0]));assert.deepEqual(q.part.item.sec,[{f,n},{f:'shelf'}])}
+// отдельные плиты: столешница над машинкой не мешает нижнему ряду, панель не рвёт столешницу
+{const[r,v,s]=room();v.items=[at(r,s,'bd',60,0),at(r,s,'pnl',1.6,60),at(r,s,'bd',60,61.6),at(r,s,'btp',120,200),at(r,s,'ubr',80,200)];assert.equal(D.runs(r,v,s).length,1);assert.equal(D.runs(r,v,s)[0].len,121.6);const m=C.details(r,v,s);assert.equal(sum(m,'Боковая панель'),1);assert(C.tops(r,v,s).some(t=>t.l===1200&&t.w===600));assert(D.est(r,v,{},s).rows.some(q=>q.k==='c_pnl'));assert(!D.checks(r,v,s).some(q=>q.bad),JSON.stringify(D.checks(r,v,s)));
+ v.items=[at(r,s,'pnl',1.6,0)];assert.equal(D.runs(r,v,s).length,0)}
+// щели
+{const[r,v,s]=room(305,300);v.items=[at(r,s,'bd',60,4),at(r,s,'bd',60,64),at(r,s,'tp',60,126),at(r,s,'ud',60,4),at(r,s,'wh',110,186)];const g=F.gaps(r,v.items,s);assert.deepEqual(g.map(o=>[o.t,o.w]).sort(),[['bfl',2],['bfl',4],['tfl',9],['ufl',4]].sort());v.items.push(...g);assert.equal(F.gaps(r,v.items,s).length,0);assert(!D.checks(r,v,s).some(q=>q.bad))}
+let gn=0;for(let w=240;w<460;w+=7)for(const lay of['line','L','U']){const[r,v,s]=room(w,w-30);v.items=D.autoKitchen(r,{lay,wall:0,side:'R',fr:'free',ov:'base',dw:60,up:true},s);const was=F.pairs(v.items,s),b=D.checks(r,v,s).filter(q=>q.bad).length,g=F.gaps(r,v.items,s);gn+=g.length;v.items.push(...g);assert(!F.worse(was,v.items,s));assert(D.checks(r,v,s).filter(q=>q.bad).length<=b)}assert(gn>0);
+// антресоль над одним шкафом для одежды
+{const[r,v,s]=room(),o=at(r,s,'wh',200,50,{h:220});v.items=[o];const q=D.antresol1(r,o,s).item;assert.equal(q.el,220);assert.equal(q.h,48);assert.equal(D.fronts(q,s).length,4);v.items.push(q);o.w=100;o.h=200;D.syncAn(r,v.items,s);assert.equal(q.el,200);assert.equal(q.w,100);assert.equal(D.fronts(q,s).length,2);assert(D.antresol1(r,{...o,h:260},s).err);v.items.shift();D.syncAn(r,v.items,s);assert.equal(v.items.length,0)}
+// присадка: отверстия внутри детали, петли двери совпадают с планками на боковине
+let dn=0;for(const k of Object.values(D.K)){if(['fr','hd','btp'].includes(k.t)||k.lv==='obs')continue;for(const w of k.ws){const[r,v,s]=room(),o={id:'a',t:k.t,w,r:0,x:200,y:50,cs:1};v.items=[o];const m=C.details(r,v,s);for(const q of drillAll(v,m,s)){dn++;assert(q.holes.every(h=>h.x>=0&&h.x<=q.p.l&&h.y>=0&&h.y<=q.p.w&&h.z>0),`${k.t} ${w} ${q.p.n}`);assert(!/NaN|undefined/.test(drillSVG(q)))}
+  if(!k.corner&&!['panel','filler','side','board'].includes(k.fr))assert(drillAll(v,m,s).length,k.t)}}
+{const[r,v,s]=room(),o=at(r,s,'bd',80,0);v.items=[o];const p=C.details(r,v,s)[0].parts,side=p.find(q=>q.n==='Боковина'),door=p.find(q=>q.n==='Дверь'),c=drill(o,door,0,s).holes.filter(h=>h.d===35).map(h=>h.x+2),pl=drill(o,side,0,s).holes.filter(h=>h.n==='Планка петли').map(h=>h.x);assert.deepEqual(c.flatMap(x=>[x-16,x+16]),pl);assert.equal(drill(o,door,0,s,{hinge:80}).holes[0].x,80);
+ const pin=drill(o,side,0,s).holes.filter(h=>h.n==='Штифт полки');assert.equal(pin.length,2)}
+// сборка: каждая деталь ровно в одном шаге
+for(const k of Object.values(D.K)){if(!canAsm({t:k.t}))continue;for(const w of k.ws){const[r,v,s]=room(),o={id:'a',t:k.t,w,r:0,x:200,y:50,cs:1};v.items=[o];const m=C.details(r,v,s)[0],st=steps(o,m,s);assert.equal(st.flatMap(q=>q.parts).reduce((a,p)=>a+p[1],0),m.parts.reduce((a,p)=>a+p.q,0),k.t);assert.equal(st.flatMap(q=>q.hw).length,Object.keys(m.hw).length,k.t);if(!k.corner)assert(st.some(q=>q.boxes.length),k.t)}}
+// себестоимость
+for(const fac of Object.keys(D.FAC)){const[r,v,s]=room();v.fac=fac;v.items=D.autoKitchen(r,{lay:'L',wall:0,side:'R',fr:'built',ov:'tall',dw:60,up:true},s);const m=C.details(r,v,s),d={mods:m,sheets:C.nest(m)},c=cost(r,v,s,d,{},{}),e=D.est(r,v,{},s).sum;assert(c.sum>0&&c.sum<e,`${fac} ${c.sum} ${e}`);assert(cost(r,v,s,d,{},{ldsp:99000}).sum>c.sum)}
+console.log('ok',{планок:gn,разметок:dn});

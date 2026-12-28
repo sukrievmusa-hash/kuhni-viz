@@ -1,5 +1,5 @@
 // Чертежи: план сверху и развёртка стены (вид на фасады).
-import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isAn,isTall,isWr,fmt,uid,isSlide,facCol,apCol} from './data.js';
+import {K,U,N,STD,size,foot,rects,fronts,along,backWall,wallLen,wallStart,runs,plinth,wsecs,isLow,isUp,isAn,isTall,isWr,fmt,uid,isSlide,facCol,apCol,shelves,secShelves,isBoard} from './data.js';
 const f=v=>(+v).toFixed(1);
 export const DARK={bg:'none',fl:'var(--fl)',wall:'var(--wl)',ln:'var(--tx)',mu:'var(--mu)',acc:'var(--bl)',lab:'var(--pn)',txt:'var(--tx)',on:'var(--on)',win:'var(--win)',up:'var(--tx)',st:'var(--st)',rd:'var(--rd)',tx:'var(--tx)',gl:'#6f93ad'};
 export const LIGHT={bg:'#fff',fl:'#ffffff',wall:'#3b332c',ln:'#241d17',mu:'#8b8074',acc:'#a9521c',lab:'#fff',txt:'#241d17',on:'#fff',win:'#dcebf5',up:'#241d17',st:'#efebe5',rd:'#c0263a',tx:'#241d17',gl:'#dcebf5'};
@@ -78,6 +78,7 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
    if(ft==='sbs'||ft==='fd'){const y=ft==='fd'?h*.4:0;s+=ln(m,y,m,h,C)+ln(m-4,y+(h-y)*.3,m-4,y+(h-y)*.75,H)+ln(m+4,y+(h-y)*.3,m+4,y+(h-y)*.75,H);if(y)s+=ln(x0+.5,y,x1-.5,y,C)+ln(x0+.5,y/2,x1-.5,y/2,C)+ln(x0+15,y-6,x1-15,y-6,H)+ln(x0+15,y/2-6,x1-15,y/2-6,H)}
    else{const x=it.hs==='L'?x1-5:x0+5;s+=ft==='one'?ln(x,h*.4,x,h*.65,H):ln(x0+.5,h*.66,x1-.5,h*.66,C)+ln(x,h*.66+6,x,h*.66+40,H)+ln(x,h*.66-6,x,h*.66-46,H)}continue}
   if(it.t==='hd'){s+=`<path d="M${P(x0,z.el)}L${P(x1,z.el)}L${P(x1-8,z.el+14)}L${P((x0+x1)/2+12,z.el+20)}L${P((x0+x1)/2+12,H)}L${P((x0+x1)/2-12,H)}L${P((x0+x1)/2-12,z.el+20)}L${P(x0+8,z.el+14)}Z" fill="${mixc('#b9bec4',60)}" stroke="${c}" stroke-width="${sw}"/>`;continue}
+  if(isBoard(it)||kk.fr==='side'){s+=R(x0,z.el,x1,z.el+z.h,`fill="${mixc(it.t==='btp'?v.tcol:col,85)}" stroke="${c}" stroke-width="${sw}"`);continue}
   // корпус
   s+=R(x0,z.el,x1,z.el+z.h,`fill="${mixc(v.body,40)}" stroke="${c}" stroke-width="${sw}"`);
   if(isLow(it)||isTall(it))s+=R(x0+1,0,x1-1,pl,`fill="${mixc(T.tx,22)}" stroke="none"`);
@@ -102,7 +103,7 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
    if(v.hd!=='gola'&&v.hd!=='push'&&q.kind!=='oven'&&q.kind!=='slide'&&q.kind!=='panel'&&q.kind!=='tamb'&&!(q.m==='hf'&&!q.low)){const hc=v.hc==='black'?'#26282b':v.hc==='brass'?'#b8925a':'#8d9196';if(q.kind==='drawer'||q.kind==='lift'||isLow(it)&&q.kind!=='drawer'&&false){const m=(X0+X1)/2,yy=q.kind==='lift'?Y0+5:Y1-5,hw=v.hd==='knob'?1.5:Math.min(16,q.w*.35);s+=ln(m-hw,yy,m+hw,yy,`stroke="${hc}" stroke-width="2.6" stroke-linecap="round"`)}
     else{const xx=q.hinge==='R'?X0+4:X1-4,yy=isUp(it)?Y0+8:isLow(it)?Y1-8:(Y0+Y1)/2,hh=v.hd==='knob'?1.5:Math.min(9,q.h*.2);s+=ln(xx,yy-hh,xx,yy+hh,`stroke="${hc}" stroke-width="2.6" stroke-linecap="round"`)}}}
   if(v.hd==='gola'&&isLow(it))s+=R(x0,z.el+z.h-3,x1,z.el+z.h,`fill="#9aa0a6"`);
-  if(kk.fr==='open'){for(let y=z.el+z.h/3;y<z.el+z.h-2;y+=z.h/3)s+=ln(x0+1.5,y,x1-1.5,y,`stroke="${c}" stroke-width="1.4"`)}
+  if(kk.fr==='open'){for(const y of shelves(it,std).map(q=>z.el+q))s+=ln(x0+1.5,y,x1-1.5,y,`stroke="${c}" stroke-width="1.4"`)}
   if(it.t==='uh')s+=R(x0+2,z.el-8,x1-2,z.el,`fill="#b9bec4" stroke="${c}" stroke-width=".8"`);
  }
  // столешница
@@ -113,9 +114,9 @@ export function drawElev(r,v,wi,S,k,T,o={}){BASE=T.fl;const std=o.std||STD,L=wal
 function wrInside(it,x0,x1,z,P,R,ln,c,col){let s='';const sec=wsecs(it),n=sec.length,W=(x1-x0)/n,t=1.6;s+=R(x0,0,x1,z.h,`fill="${mixc('#efece6',80)}" stroke="${c}" stroke-width="1.2"`);
  sec.forEach((q,i)=>{const a=x0+i*W,b=a+W;if(i)s+=R(a-t/2,6,a+t/2,z.h-2,`fill="${c}" fill-opacity=".5"`);const sh=y=>s+=ln(a+1,y,b-1,y,`stroke="${c}" stroke-width="1.5"`);
   if(q.f==='hall'){sh(z.h-30);sh(14);s+=R(a+2,42,b-2,50,`fill="${mixc('#8d8578',70)}" stroke="${c}" stroke-width=".8"`);for(let x=a+10;x<b-6;x+=14)s+=`<circle cx="${P(x,162).split(' ')[0]}" cy="${P(x,162).split(' ')[1]}" r="2" fill="#8d9196"/>`}
-  else if(q.f==='shelf'){for(let y=6+38;y<z.h-10;y+=38)sh(y)}else if(q.f==='rail'){sh(z.h-30);s+=ln(a+4,z.h-38,b-4,z.h-38,`stroke="#8d9196" stroke-width="2.4"`);for(let x=a+8;x<b-6;x+=9)s+=`<path d="M${P(x,z.h-38)}L${P(x-5,z.h-52)}L${P(x-5,z.h-140)}L${P(x+5,z.h-140)}L${P(x+5,z.h-52)}Z" fill="${mixc(col,35,'#fff')}" stroke="${c}" stroke-width=".4" opacity=".55"/>`}
-  else if(q.f==='drawers'){for(let j=0;j<3;j++){s+=R(a+2,8+j*22,b-2,8+j*22+20,`fill="${mixc(col,60)}" stroke="${c}" stroke-width=".8"`)}for(let y=78+38;y<z.h-10;y+=38)sh(y)}
-  else{sh(z.h-30);s+=ln(a+4,z.h-38,b-4,z.h-38,`stroke="#8d9196" stroke-width="2.4"`);for(let y=40;y<z.h-150;y+=36)sh(y)}
+  else if(q.f==='shelf'){secShelves(q,z.h).forEach(sh)}else if(q.f==='rail'){sh(z.h-30);s+=ln(a+4,z.h-38,b-4,z.h-38,`stroke="#8d9196" stroke-width="2.4"`);for(let x=a+8;x<b-6;x+=9)s+=`<path d="M${P(x,z.h-38)}L${P(x-5,z.h-52)}L${P(x-5,z.h-140)}L${P(x+5,z.h-140)}L${P(x+5,z.h-52)}Z" fill="${mixc(col,35,'#fff')}" stroke="${c}" stroke-width=".4" opacity=".55"/>`}
+  else if(q.f==='drawers'){for(let j=0;j<3;j++){s+=R(a+2,8+j*22,b-2,8+j*22+20,`fill="${mixc(col,60)}" stroke="${c}" stroke-width=".8"`)}secShelves(q,z.h).forEach(sh)}
+  else{secShelves(q,z.h).forEach(sh);s+=ln(a+4,z.h-38,b-4,z.h-38,`stroke="#8d9196" stroke-width="2.4"`)}
   s+=`<text x="${P((a+b)/2,z.h/2).split(' ')[0]}" y="${P((a+b)/2,z.h/2).split(' ')[1]}" text-anchor="middle" font-size="10" fill="${c}" opacity=".7">${({shelf:'полки',rail:'штанга',drawers:'ящики',mix:'штанга+полки',hall:'крючки, банкетка'})[q.f]}</text>`});return s}
 export function elevSVG(r,v,wi,w,h,T=LIGHT,std=STD,mini){const L=wallLen(r,wi),z=fitView({x0:-20,y0:0,x1:L+20,y1:r.h},w,h,mini?[8,8,8,8]:[24,24,36,24]),S=(x,y)=>[x*z.k+z.ox,(r.h-y)*z.k+z.oy];const{s}=drawElev(r,v,wi,S,z.k,T,{std,mini});
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Manrope,Arial,sans-serif">${T.bg!=='none'?`<rect width="${w}" height="${h}" fill="${T.bg}"/>`:''}${s}</svg>`}
@@ -146,7 +147,7 @@ export function icon(t,ft){const k=K[t],st='var(--tx)',fl='color-mix(in srgb,var
  switch(k.fr){case'doors':s=R(4,7,22,17)+(k.lv==='up'?'':L('M4 21h22'))+L('M15 7v17')+(k.glass?'<rect x="7" y="10" width="5" height="11" fill="#bfe0f2" opacity=".8"/><rect x="18" y="10" width="5" height="11" fill="#bfe0f2" opacity=".8"/>':'')+(t==='bsk'?L('M12 7V3.5h6'):'');break;
   case'drawers':s=R(4,7,22,17)+L('M4 11h22M4 17h22M13 9h4M13 14h4M13 20h4');break;case'oven':s=R(4,7,22,17)+'<rect x="7" y="9" width="16" height="9" fill="#2b2c2f"/>'+L('M4 20h22');break;
   case'panel':s=R(4,7,22,17)+`<text x="15" y="19" font-size="7" text-anchor="middle" fill="${st}">ПММ</text>`;break;case'corner':s=`<path d="M4 6h22v6H10v14H4z" fill="${fl}" stroke="${st}" stroke-width="1.2"/>`;break;
-  case'cargo':s=R(10,5,10,20)+L('M13 9h4');break;case'filler':s=R(12,5,6,20);break;case'lift':s=R(4,8,22,14)+L('M9 12l6-3 6 3');break;
+  case'cargo':s=R(10,5,10,20)+L('M13 9h4');break;case'filler':s=k.lv==='tall'?R(13,2,4,26):R(12,5,6,20);break;case'board':s=t==='btp'?R(2,11,26,5)+L('M5 16v9M25 16v9'):R(3,13,24,3)+L('M7 16v4M23 16v4');break;case'side':s=`<path d="M10 7l9-4v20l-9 4z" fill="${fl}" stroke="${st}" stroke-width="1.2"/>`;break;case'lift':s=R(4,8,22,14)+L('M9 12l6-3 6 3');break;
   case'hood':s=R(4,5,22,10)+`<path d="M6 15h18l-2 5H8z" fill="#b9bec4" stroke="${st}" stroke-width="1"/>`;break;case'dome':s=`<path d="M13 3h4v9l7 4H6l7-4z" fill="#b9bec4" stroke="${st}" stroke-width="1"/>`;break;
   case'column':s=R(5,2,9,26)+L('M14 5h11v20H14M14 11h11M14 18h11M8 13v5');break;case'pocket':s=R(4,3,22,24)+L('M8 3v24M22 3v24M8 16h14')+'<rect x="11" y="10" width="5" height="6" fill="#2b2c2f"/>';break;case'table':s=R(4,9,18,16)+L('M4 13h22M26 13v12M4 19h18');break;case'tamb':s=R(5,6,20,18)+L('M5 9h20M5 12h20M5 15h20');break;
   case'open':s=R(4,7,22,17,'fill="none"')+L('M4 13h22M4 19h22');break;case'tall':s=R(9,2,12,26)+L('M9 14h12M15 2v26');break;case'tov':s=R(9,2,12,26)+'<rect x="11" y="9" width="8" height="5" fill="#2b2c2f"/><rect x="11" y="15" width="8" height="5" fill="#2b2c2f"/>';break;
