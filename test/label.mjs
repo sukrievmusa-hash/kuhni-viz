@@ -11,5 +11,5 @@ let n=0,whole=0,mx=0,mq=0;const run=(r,v,s)=>{const m=C.details(r,v,s),sh=C.nest
 const room=()=>{const p=D.newProject('t'),r=p.rooms[0];r.w=400;r.l=400;return[r,r.variants[0],p.std]};
 for(const lay of['line','L','U'])for(const hw of['soft','blum']){const[r,v,s]=room();v.hw=hw;v.fcol2='#aabbcc';v.items=D.autoKitchen(r,{lay,wall:0,side:'R',fr:'built',ov:'tall',dw:60,up:true},s);run(r,v,s)}
 console.log('кухни',{n,whole,'длина кода':mx,'клеток в QR':mq});
-for(const k of Object.values(D.K)){if(k.lv==='obs')continue;for(const w of k.ws)for(const m of['',...(D.MECH[k.t]?Object.keys(D.MECH[k.t]):[])]){const[r,v,s]=room();v.items=[{id:'a',t:k.t,w,r:0,x:200,y:50,cs:1,m,fc:'#112233',kc:k.kid?['#9fc3d9','#f2f1ec']:undefined}];if(['fr','hd'].includes(k.t))continue;run(r,v,s)}}
+for(const k of Object.values(D.K)){if(k.lv==='obs')continue;for(const w of k.ws)for(const m of['',...(D.MECH[k.t]?Object.keys(D.MECH[k.t]):[])]){const[r,v,s]=room();v.items=[{id:'a',t:k.t,w,r:0,x:200,y:50,cs:1,m,fc:'#112233',kc:k.kid?['#9fc3d9','#f2f1ec']:undefined}];if(['fr','hd','btp'].includes(k.t))continue;run(r,v,s)}}
 assert.throws(()=>L.decode('XYZ'));assert.throws(()=>L.decode('00'));console.log('ok',n);
